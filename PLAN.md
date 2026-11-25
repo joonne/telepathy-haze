@@ -39,32 +39,53 @@ headers. The GObject/Telepathy edges stay thin and are build-checked.
   persist the message. We use the self handle instead. Without tokens
   (step 5), history that gets fetched again can store duplicates.
 
-## 2. No message text in debug output (gap 8)
-- Scope: remove the body from `im-channel.c` "ignoring message",
-  `im-channel-factory.c` `haze_write_conv` and the request stubs (in
-  `default_value`, a login code can leak). Audit forwarded `purple/*`
-  debug from tdlib-purple and filter it by category or level if it carries
-  text.
-- Tests: a pure `haze_message_describe(flags, len)` formatter. Assert that
-  the output never contains the body.
-- Risks: none for the spec. Debug output gets less useful.
+## 2. No message text in debug output (gap 8) — DONE
+- Scope: Haze's own "ignoring message" lines in `im-channel.c` and
+  `im-channel-factory.c` now log only "N-byte message, flags 0x..".
+  The `default_value` line, which can carry a login code, is removed from
+  the request stubs.
+- libpurple/prpl debug (`purple/*`) used to be pushed into the
+  TpDebugSender in every case. Its cache keeps recent messages for D-Bus
+  `GetMessages`. tdlib-purple logs entered login codes at misc level. That
+  output now goes nowhere unless `HAZE_DEBUG=purple` is set (g_log, as
+  before) or a debug client has enabled the sender.
+- Files: `src/privacy.[ch]` (pure), `src/debug.c`, `src/im-channel.c`,
+  `src/im-channel-factory.c`, `src/request.c`, and a new `libhaze-pure.la`
+  convenience library shared with `tests/`.
+- Tests: summary format (including NULL text), and the purple-debug
+  destination table (5 GTest cases).
+- Left as is: `notify.c` (prpl notices and userinfo text),
+  `connection-mail.c` (email subjects), and alias and contact ids in
+  aliasing and contact-list. These are PII but not message text. Revisit if
+  tdlib-purple routes chat content through `purple_notify_*`.
 
-## 3. System notices (gaps 2, plus bare `NO_LOG`)
+## 3. Persistent libpurple user dir (gap 7)
+- Scope: use `$XDG_DATA_HOME/telepathy-haze` (mode 0700) instead of
+  `mkdtemp`, and stop deleting it on exit. On its own this is not enough:
+  - `HazeConnection` finalize calls `purple_accounts_delete`, which drops
+    the account and its settings (tdlib-purple's `last-message-chat*`
+    markers) and its blist entries. Disconnect must keep the account.
+  - Account creation fails with "a connection already exists" if
+    `accounts.xml` already loaded the account, so Haze must reuse the
+    loaded `PurpleAccount` and only refresh parameters.
+- Secrets: libpurple writes `<password>` to `accounts.xml` only when
+  `remember_password` is set (libpurple `account.c`). Haze never sets it, and
+  Telegram has no account password anyway. Account settings (the phone
+  number as username, prpl options) are written in plaintext. TDLib's own
+  DB sits in `$HOME/.local/share/tdlib/<account>` (tdlib-purple
+  `getBaseDatabasePath`), which is already persistent and independent of
+  the user dir.
+- Tests: pure path builder; pure "reuse vs. create account" decision.
+- Risks: escaping the account name, two Haze processes sharing the dir,
+  and behaviour when MC removes an account (who deletes its settings).
+
+## 4. System notices (gaps 2, plus bare `NO_LOG`)
 - Scope: route `SYSTEM` and `NO_LOG` (tdlib-purple `getNotificationFlags`)
-  to a Normal message from the contact, with `silent` set. CHD drops
-  `Notice`, so Normal is the only way the text gets stored.
+  to a Normal message from the contact with `silent` set (decided). CHD
+  drops `Notice`, so Normal is the only way the text gets stored.
 - Tests: route cases for SYSTEM, NO_LOG and SYSTEM|SEND, and a pure header
   builder.
-- Risks: notices show up as if the contact sent them. This needs a decision
-  (see Open questions).
-
-## 4. Persistent libpurple user dir (gap 7)
-- Scope: use `$XDG_DATA_HOME/telepathy-haze/<account>` instead of
-  `mkdtemp`, and keep `HAZE_PERSIST`/debug behaviour. tdlib-purple's
-  `last-message-chat*` markers and TDLib's DB then survive restarts.
-- Tests: a pure path builder. Manual check on the device.
-- Risks: account-name escaping. File permissions must be 0700. TDLib's DB
-  location relative to the auth helper.
+- Risks: notices appear as if the contact sent them.
 
 ## 5. Message tokens, dedupe, delivery/read reports, edits (gap 4)
 - Scope: give received messages a stable `message-token` (needs the Telegram
@@ -110,10 +131,9 @@ headers. The GObject/Telepathy edges stay thin and are build-checked.
 - Risks: CHD group/room support for non-ring accounts and Messages UI
   support. This is the largest change.
 
-## Open questions
-- Should we keep a Haze fork long term (upstream has been dead since 2013)
-  or write a dedicated Telegram CM, for example a TDLib-native CM or
-  telepathy-morse? MUC, media and tokens all want data that libpurple hides.
-- How should notices be presented: as a contact message, or not at all?
-- Should we rebase on Maemo Leste's `maemo/excalibur` (0.8.1 + MUC +
-  per-channel ui_ops) instead of 0.8.0?
+## Decisions (2026-11-25)
+- Keep the Haze fork for now.
+- Rebase onto Maemo Leste `maemo/excalibur` later, before MUC (step 11),
+  not now.
+- System notices: silent Normal messages from the contact.
+- A small tdlib-purple patch for message ids is acceptable (step 5).
