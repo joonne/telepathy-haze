@@ -18,6 +18,9 @@ CHD behaviour every increment depends on:
 - `supersedes` replaces the stored event that has the same token.
 - `silent` suppresses the notification.
 
+Lint: `make -C tests lint` runs clang-tidy (`.clang-tidy`, WarningsAsErrors)
+on the pure helpers and their tests.
+
 Test harness: the GTest programs in `tests/` (`make check`) run inside the
 Sailfish SDK build shell (i486 target natively, aarch64 under sb2/qemu). The
 twisted suite cannot run here for two reasons. Our libpurple is built
@@ -92,13 +95,47 @@ headers. The GObject/Telepathy edges stay thin and are build-checked.
   up, or Haze could prune at startup against Mission Control's account
   list.
 
-## 4. System notices (gaps 2, plus bare `NO_LOG`)
-- Scope: route `SYSTEM` and `NO_LOG` (tdlib-purple `getNotificationFlags`)
-  to a Normal message from the contact with `silent` set (decided). CHD
-  drops `Notice`, so Normal is the only way the text gets stored.
-- Tests: route cases for SYSTEM, NO_LOG and SYSTEM|SEND, and a pure header
-  builder.
-- Risks: notices appear as if the contact sent them.
+## 4. System notices (gap 2, plus bare `NO_LOG`) — DONE
+- Scope: tdlib-purple writes its notices through `getNotificationFlags`,
+  which gives `SYSTEM`, or `NO_LOG`, or `ERROR` (with `NO_LOG`); direction
+  flags are dropped. `SYSTEM` or `NO_LOG` without `NO_LINKIFY` now become a
+  Normal message from the contact with `silent` set. CHD drops `Notice`
+  but stores a silent Normal message like any other (`addEvents`) and only
+  skips the notification (`message.isSilent()`). libpurple core status
+  chatter carries `SYSTEM|NO_LINKIFY` and stays ignored. `ERROR` keeps the
+  delivery-report route. A zero mtime (used for NO_LOG notices) no
+  longer becomes `message-sent` 1970.
+- Categories, decided against tdlib-purple 2681f09 (IM chats only; group
+  chats wait for MUC):
+  - Shown: service content tdlib-purple cannot render ("Unsupported
+    message type messagePoll / messagePinMessage / messageLocation /
+    messageContact / messageDice / ...", stories as "id N"), call notices
+    ("Call ended (...): call missed / declined / hung up", "Received
+    incoming call, but calls are not supported", call state and failure),
+    send failures ("Failed to send message: ...", flagged SYSTEM, not
+    ERROR), self-destructing and secret file warnings, sticker and file
+    display errors, and the pending secret chat notice (NO_LOG).
+  - Shown, but noisy: media progress ("Downloading photo", "Requesting ...
+    download", "Ignoring ... download", "Converting sticker"). Until step 9
+    these are the only trace of a photo or file. Also "Future messages in
+    this conversation will be shown in a different tab", once per new
+    contact. Filtering them needs a flag from tdlib-purple (it can be
+    folded into the step 5 patch), because Haze will not match translated
+    text.
+  - Dropped: libpurple core `SYSTEM|NO_LINKIFY` ("X is now known as Y";
+    room joins and parts) and all chat-conversation notices (no MUC yet).
+    Typing is chat state, not a message. libpurple 2.x core writes no
+    buddy status lines into IM conversations.
+  - Delivery report (unchanged, so CHD drops them until tokens): libpurple
+    "Unable to send message" and tdlib-purple "Failed to fetch earlier
+    messages".
+- Files: `src/message-route.[ch]` (NOTICE route, `is_silent`,
+  `has_sent_time`) and `src/im-channel.c`.
+- Tests: 9 new or changed message-route cases (16 in total).
+- Risks: notices show as if the contact wrote them. CHD leaves silent
+  events unread, so the unread count can still rise. Xfer notices from
+  libpurple `ft.c` (plain `SYSTEM`) would show, but Haze starts no xfers
+  yet.
 
 ## 5. Message tokens, dedupe, delivery/read reports, edits (gap 4)
 - Scope: give received messages a stable `message-token` (needs the Telegram
