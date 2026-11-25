@@ -30,6 +30,7 @@
 #include "debug.h"
 #include "conversation-ui.h"
 #include "message-route.h"
+#include "privacy.h"
 
 /* properties */
 enum
@@ -843,8 +844,12 @@ haze_im_channel_receive (HazeIMChannel *self,
       break;
     case HAZE_MESSAGE_ROUTE_IGNORED:
     default:
-      DEBUG ("channel %u: ignoring message %s with flags %u",
-          self->priv->handle, text_plain, flags);
+      {
+        gchar *summary = haze_message_summary (text_plain, flags);
+
+        DEBUG ("channel %u: ignoring %s", self->priv->handle, summary);
+        g_free (summary);
+      }
     }
 
   g_free (text_plain);

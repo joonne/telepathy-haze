@@ -32,6 +32,7 @@
 #include <telepathy-glib/interfaces.h>
 
 #include "debug.h"
+#include "privacy.h"
 #include "im-channel.h"
 #include "connection.h"
 #include "conversation-ui.h"

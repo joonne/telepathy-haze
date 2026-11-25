@@ -51,8 +51,6 @@ telepathy_haze_SOURCES = main.c \
                          mu-channel-manager.h \
                          mu-channel.c \
                          mu-channel.h \
-                         message-route.c \
-                         message-route.h \
                          notify.c \
                          notify.h \
                          protocol.c \
@@ -63,7 +61,16 @@ telepathy_haze_SOURCES = main.c \
                          util.h \
                          $(haze_media_sources)
 
-telepathy_haze_LDADD = $(top_builddir)/extensions/libhaze-extensions.la
+# Pure helpers without GObject or Telepathy dependencies, shared with the
+# unit tests in tests/.
+noinst_LTLIBRARIES = libhaze-pure.la
+libhaze_pure_la_SOURCES = message-route.c \
+                          message-route.h \
+                          privacy.c \
+                          privacy.h
+
+telepathy_haze_LDADD = $(top_builddir)/extensions/libhaze-extensions.la \
+                       libhaze-pure.la
 
 AM_CFLAGS = \
 	-I$(top_srcdir) \

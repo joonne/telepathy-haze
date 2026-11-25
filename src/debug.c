@@ -27,6 +27,8 @@
 #include <telepathy-glib/debug.h>
 #include <telepathy-glib/debug-sender.h>
 
+#include "privacy.h"
+
 
 typedef enum
 {
@@ -91,6 +93,18 @@ log_to_debug_sender (const gchar *domain,
     g_object_unref (dbg);
 }
 
+static gboolean
+debug_sender_enabled (void)
+{
+    TpDebugSender *dbg = tp_debug_sender_dup ();
+    gboolean enabled = FALSE;
+
+    g_object_get (dbg, "enabled", &enabled, NULL);
+    g_object_unref (dbg);
+
+    return enabled;
+}
+
 static void
 haze_debug_print (PurpleDebugLevel level,
                   const char *category,
@@ -101,11 +115,24 @@ haze_debug_print (PurpleDebugLevel level,
     GLogLevelFlags log_level = debug_level_map[level];
 
     /* The default log handler catches g_log. Calling log_to_debug_sender
-     * and g_log duplicates debug messages */
-    if (flags & HAZE_DEBUG_PURPLE)
+     * and g_log duplicates debug messages.
+     *
+     * Prpls log message text and login codes, so purple output only goes
+     * somewhere if HAZE_DEBUG=purple was asked for or a debug client is
+     * listening; otherwise it would sit in the debug sender's cache. */
+    switch (haze_purple_debug_destination ((flags & HAZE_DEBUG_PURPLE) != 0,
+        debug_sender_enabled ()))
+      {
+      case HAZE_PURPLE_DEBUG_LOG:
         g_log (domain, log_level, "%s", argh);
-    else
+        break;
+      case HAZE_PURPLE_DEBUG_SENDER:
         log_to_debug_sender (domain, log_level, argh);
+        break;
+      case HAZE_PURPLE_DEBUG_DROP:
+      default:
+        break;
+      }
 
     g_free (domain);
     g_free(argh);

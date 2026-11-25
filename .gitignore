@@ -50,3 +50,4 @@ autom4te.cache
 /tests/test-message-route
 /tests/*.log
 /tests/*.trs
+/tests/test-privacy
