@@ -137,6 +137,35 @@ headers. The GObject/Telepathy edges stay thin and are build-checked.
   libpurple `ft.c` (plain `SYSTEM`) would show, but Haze starts no xfers
   yet.
 
+## 4b. Placeholder for inline images — DONE
+- Problem found on device: tdlib-purple shows photos and stickers as
+  `<img id=N>` (purple_imgstore) plus an optional caption.
+  `purple_markup_strip_html` drops the tag, so a photo without a caption,
+  received or sent from another device, became an empty message.
+- Scope: before stripping, replace every `<img ...>` tag (case-insensitive,
+  `id=` or `src=`) with `[image]`, in place. The caption and any
+  "Forwarded from" or reply-quote lines keep their position, e.g.
+  "[image]\ncaption". This applies to every route that builds a body.
+- Wording: photos and stickers produce identical markup, so the
+  placeholder must not claim either one. The bracket style matches
+  tdlib-purple's own "[photo]" and "[sticker]" in quoted replies. Haze
+  has no i18n.
+- Files: `src/message-body.[ch]` (pure) and `src/im-channel.c`.
+- Tests: 6 message-body cases. Lint covers message-body.
+- Step 9 replaces the placeholder with real media parts.
+- Own pins (finding, no code): tdlib-purple does not skip service
+  messages from the user's own account. A `messagePinMessage` arriving as
+  `updateNewMessage` goes through `handleIncomingMessage` and
+  `showMessage` (receiving.cpp, default case), then `showMessageText`,
+  then `showMessageTextIm`. That writes a SYSTEM notice, which step 4
+  delivers. A pin that creates no service message (pin for me only, or
+  any pin state change) arrives as `updateMessageIsPinned`
+  (ID 1102848829). tdlib-purple ignores it in
+  `PurpleTdClient::processUpdate` (td-client.cpp, `default:` "Incoming
+  update: ignorig ID=%d"). To confirm on the device, run with
+  `HAZE_DEBUG=purple` and look for that ID versus "Incoming update: new
+  message".
+
 ## 5. Message tokens, dedupe, delivery/read reports, edits (gap 4)
 - Scope: give received messages a stable `message-token` (needs the Telegram
   message id: tdlib-purple does not pass it through libpurple, so this needs a
