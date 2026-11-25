@@ -322,9 +322,7 @@ buddy_removed_cb (PurpleBuddy *buddy, gpointer unused)
     GSList *buddies, *l;
     gboolean last_instance = TRUE;
 
-    /* Every buddy gets removed after disconnection, because the PurpleAccount
-     * gets deleted.  So let's ignore removals when we're offline.
-     */
+    /* Removals while we're offline don't concern any Telepathy client. */
     if (base_conn->status == TP_CONNECTION_STATUS_DISCONNECTED)
         return;
 

@@ -30,6 +30,7 @@
 
 #include <dbus/dbus.h>
 #include <glib.h>
+#include <glib/gstdio.h>
 
 #include <libpurple/account.h>
 #include <libpurple/core.h>
@@ -54,8 +55,8 @@
 #include "connection-manager.h"
 #include "conversation-ui.h"
 #include "notify.h"
+#include "persistence.h"
 #include "request.h"
-#include "util.h"
 
 #ifdef ENABLE_MEDIA
 #include "media-backend.h"
@@ -176,14 +177,29 @@ set_libpurple_preferences (void)
 
 }
 
+/* Accounts loaded from accounts.xml belong to no connection until one
+ * reuses them; make sure libpurple never connects them on its own, even if
+ * a crash left them enabled. */
+static void
+disable_stored_accounts (void)
+{
+    GList *l;
+
+    for (l = purple_accounts_get_all (); l != NULL; l = l->next)
+        purple_account_set_enabled (l->data, UI_ID, FALSE);
+}
+
 static void
 init_libpurple (void)
 {
-    user_dir = g_strconcat (g_get_tmp_dir (), G_DIR_SEPARATOR_S,
-                                  "haze-XXXXXX", NULL);
+    /* Persistent, so prpl state such as tdlib-purple's per-chat markers
+     * survives restarts. Passwords are never remembered (see
+     * haze_connection_create_account). */
+    user_dir = haze_user_dir_path (g_get_user_data_dir ());
 
-    if (!mkdtemp (user_dir)) {
-        g_error ("Couldn't make temporary conf directory: %s",
+    if (g_mkdir_with_parents (user_dir, 0700) != 0
+        || g_chmod (user_dir, 0700) != 0) {
+        g_error ("Couldn't create conf directory %s: %s", user_dir,
                  strerror (errno));
     }
 
@@ -202,6 +218,8 @@ init_libpurple (void)
      */
     purple_dbus_uninit ();
 #endif
+
+    disable_stored_accounts ();
 
     purple_set_blist(purple_blist_new());
     purple_blist_load();
@@ -240,14 +258,6 @@ get_cm (void)
     return (TpBaseConnectionManager *) g_object_new (HAZE_TYPE_CONNECTION_MANAGER, NULL);
 }
 
-static void
-delete_user_dir (void)
-{
-    if (!haze_remove_directory (user_dir))
-        g_warning ("couldn't delete %s", user_dir);
-    g_free (user_dir);
-}
-
 int
 main(int argc,
      char **argv)
@@ -269,7 +279,7 @@ main(int argc,
                                      argv);
 
     purple_core_quit ();
-    delete_user_dir ();
+    g_free (user_dir);
 
     return ret;
 }

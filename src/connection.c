@@ -31,6 +31,9 @@
 #include <telepathy-glib/svc-generic.h>
 
 #include <libpurple/accountopt.h>
+#include <libpurple/conversation.h>
+#include <libpurple/notify.h>
+#include <libpurple/request.h>
 #include <libpurple/version.h>
 
 #include "debug.h"
@@ -42,6 +45,7 @@
 #include "connection-avatars.h"
 #include "connection-mail.h"
 #include "extensions/extensions.h"
+#include "persistence.h"
 #include "request.h"
 
 #include "connection-capabilities.h"
@@ -360,8 +364,13 @@ set_option (
     const PurpleAccountOption *option,
     GHashTable *params)
 {
+  /* A reused account still has the values of the previous connection;
+   * fall back to the prpl default like a fresh account would. */
   if (g_hash_table_lookup (params, option->pref_name) == NULL)
-    return;
+    {
+      purple_account_remove_setting (account, option->pref_name);
+      return;
+    }
 
   switch (option->type)
     {
@@ -405,22 +414,34 @@ haze_connection_create_account (HazeConnection *self,
     GHashTable *params = priv->parameters;
     PurplePluginProtocolInfo *prpl_info = priv->prpl_info;
     GList *l;
+    PurpleAccount *stored = purple_accounts_find (priv->username,
+        priv->prpl_id);
 
     g_return_val_if_fail (self->account == NULL, FALSE);
 
-    if (purple_accounts_find (priv->username, priv->prpl_id) != NULL)
+    switch (haze_account_action (stored != NULL,
+        stored != NULL && stored->ui_data != NULL))
       {
+      case HAZE_ACCOUNT_REFUSE:
         g_set_error (error, TP_ERROR, TP_ERROR_NOT_AVAILABLE,
             "a connection already exists to %s on %s", priv->username,
             priv->prpl_id);
         return FALSE;
+      case HAZE_ACCOUNT_REUSE:
+        /* Loaded from accounts.xml or kept from an earlier connection, with
+         * the prpl's own settings and the buddy list. */
+        self->account = stored;
+        break;
+      case HAZE_ACCOUNT_CREATE:
+      default:
+        self->account = purple_account_new (priv->username, priv->prpl_id);
+        purple_accounts_add (self->account);
       }
 
-    self->account = purple_account_new (priv->username, priv->prpl_id);
-    purple_accounts_add (self->account);
-
-    if (priv->password != NULL)
-      purple_account_set_password (self->account, priv->password);
+    /* Never write the password to accounts.xml; setting it (or NULL) also
+     * replaces whatever a reused account still had. */
+    purple_account_set_remember_password (self->account, FALSE);
+    purple_account_set_password (self->account, priv->password);
 
     self->account->ui_data = self;
 
@@ -430,6 +451,17 @@ haze_connection_create_account (HazeConnection *self,
     g_hash_table_foreach (params, (GHFunc) _warn_unhandled_parameter, "lala");
 
     return TRUE;
+}
+
+/* Enabling a reused account whose stored status is online already makes
+ * libpurple connect it; connecting again would start a second session. */
+static void
+connect_account (PurpleAccount *account)
+{
+    purple_account_set_enabled (account, UI_ID, TRUE);
+
+    if (purple_account_is_disconnected (account))
+        purple_account_connect (account);
 }
 
 static void
@@ -483,8 +515,7 @@ _haze_connection_password_manager_prompt_cb (GObject *source,
     {
       purple_account_set_password (self->account, priv->password);
 
-      purple_account_set_enabled(self->account, UI_ID, TRUE);
-      purple_account_connect (self->account);
+      connect_account (self->account);
       priv->connect_called = TRUE;
     }
 }
@@ -527,8 +558,7 @@ _haze_connection_start_connecting (TpBaseConnection *base,
       }
     else
       {
-        purple_account_set_enabled(self->account, UI_ID, TRUE);
-        purple_account_connect (self->account);
+        connect_account (self->account);
         priv->connect_called = TRUE;
       }
 
@@ -776,6 +806,30 @@ haze_connection_dispose (GObject *object)
     G_OBJECT_CLASS (haze_connection_parent_class)->dispose (object);
 }
 
+/* Detach the account from this connection but keep it, with its settings
+ * and buddies, in the persistent libpurple user dir for the next one. */
+static void
+release_account (PurpleAccount *account)
+{
+    GList *iter;
+
+    purple_account_set_enabled (account, UI_ID, FALSE);
+    purple_notify_close_with_handle (account);
+    purple_request_close_with_handle (account);
+
+    iter = purple_get_conversations ();
+    while (iter != NULL)
+      {
+        PurpleConversation *conv = iter->data;
+
+        iter = iter->next;
+        if (purple_conversation_get_account (conv) == account)
+          purple_conversation_destroy (conv);
+      }
+
+    account->ui_data = NULL;
+}
+
 static void
 haze_connection_finalize (GObject *object)
 {
@@ -792,10 +846,7 @@ haze_connection_finalize (GObject *object)
     g_free (priv->password);
 
     if (self->account != NULL)
-      {
-        DEBUG ("deleting account %s", self->account->username);
-        purple_accounts_delete (self->account);
-      }
+      release_account (self->account);
 
     G_OBJECT_CLASS (haze_connection_parent_class)->finalize (object);
 }

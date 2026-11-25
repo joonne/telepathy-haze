@@ -6,10 +6,11 @@ endif
 
 CLEANFILES = haze-testing.log
 
-TESTS = test-message-route test-privacy
+TESTS = test-message-route test-persistence test-privacy
 check_PROGRAMS = $(TESTS)
 
 test_message_route_SOURCES = test-message-route.c
+test_persistence_SOURCES = test-persistence.c
 test_privacy_SOURCES = test-privacy.c
 
 AM_CFLAGS = \
