@@ -33,10 +33,10 @@ test_error_is_routed_as_delivery_error (void)
 }
 
 static void
-test_system_notice_is_ignored (void)
+test_system_notice_is_routed_as_notice (void)
 {
   g_assert_cmpint (haze_message_route (PURPLE_MESSAGE_SYSTEM),
-      ==, HAZE_MESSAGE_ROUTE_IGNORED);
+      ==, HAZE_MESSAGE_ROUTE_NOTICE);
 }
 
 static void
@@ -53,6 +53,75 @@ test_received_sender_is_contact (void)
   g_assert_cmpuint (
       haze_message_route_sender (HAZE_MESSAGE_ROUTE_RECEIVED, 1, 7),
       ==, 7);
+}
+
+static void
+test_no_log_notice_is_routed_as_notice (void)
+{
+  g_assert_cmpint (haze_message_route (PURPLE_MESSAGE_NO_LOG),
+      ==, HAZE_MESSAGE_ROUTE_NOTICE);
+}
+
+static void
+test_core_status_chatter_is_ignored (void)
+{
+  /* libpurple core status chatter, e.g. "%s is now known as %s" */
+  g_assert_cmpint (
+      haze_message_route (
+          (guint) PURPLE_MESSAGE_SYSTEM | (guint) PURPLE_MESSAGE_NO_LINKIFY),
+      ==, HAZE_MESSAGE_ROUTE_IGNORED);
+}
+
+static void
+test_error_notice_stays_delivery_error (void)
+{
+  /* tdlib-purple's getNotificationFlags keeps ERROR|NO_LOG */
+  g_assert_cmpint (
+      haze_message_route (
+          (guint) PURPLE_MESSAGE_ERROR | (guint) PURPLE_MESSAGE_NO_LOG),
+      ==, HAZE_MESSAGE_ROUTE_DELIVERY_ERROR);
+}
+
+static void
+test_notice_is_silent (void)
+{
+  g_assert_true (haze_message_route_is_silent (HAZE_MESSAGE_ROUTE_NOTICE));
+}
+
+static void
+test_zero_timestamp_has_no_sent_time (void)
+{
+  /* tdlib-purple passes timestamp 0 for NO_LOG notices */
+  g_assert_false (haze_message_has_sent_time (PURPLE_MESSAGE_NO_LOG, 0,
+      1700000000));
+}
+
+static void
+test_past_timestamp_is_sent_time (void)
+{
+  g_assert_true (haze_message_has_sent_time (PURPLE_MESSAGE_RECV,
+      1699999000, 1700000000));
+}
+
+static void
+test_current_timestamp_is_not_sent_time (void)
+{
+  g_assert_false (haze_message_has_sent_time (PURPLE_MESSAGE_RECV,
+      1700000000, 1700000000));
+}
+
+static void
+test_notice_sender_is_contact (void)
+{
+  g_assert_cmpuint (
+      haze_message_route_sender (HAZE_MESSAGE_ROUTE_NOTICE, 1, 7),
+      ==, 7);
+}
+
+static void
+test_received_is_not_silent (void)
+{
+  g_assert_false (haze_message_route_is_silent (HAZE_MESSAGE_ROUTE_RECEIVED));
 }
 
 int
@@ -73,13 +142,40 @@ main (int argc, char **argv)
       test_error_is_routed_as_delivery_error);
 
   g_test_add_func ("/message-route/system",
-      test_system_notice_is_ignored);
+      test_system_notice_is_routed_as_notice);
 
   g_test_add_func ("/message-route/sender/remote-sent",
       test_remote_sent_sender_is_self);
 
   g_test_add_func ("/message-route/sender/received",
       test_received_sender_is_contact);
+
+  g_test_add_func ("/message-route/no-log",
+      test_no_log_notice_is_routed_as_notice);
+
+  g_test_add_func ("/message-route/core-chatter",
+      test_core_status_chatter_is_ignored);
+
+  g_test_add_func ("/message-route/error-no-log",
+      test_error_notice_stays_delivery_error);
+
+  g_test_add_func ("/message-route/silent/notice",
+      test_notice_is_silent);
+
+  g_test_add_func ("/message-route/sent-time/zero",
+      test_zero_timestamp_has_no_sent_time);
+
+  g_test_add_func ("/message-route/sent-time/past",
+      test_past_timestamp_is_sent_time);
+
+  g_test_add_func ("/message-route/sent-time/now",
+      test_current_timestamp_is_not_sent_time);
+
+  g_test_add_func ("/message-route/sender/notice",
+      test_notice_sender_is_contact);
+
+  g_test_add_func ("/message-route/silent/received",
+      test_received_is_not_silent);
 
   return g_test_run ();
 }

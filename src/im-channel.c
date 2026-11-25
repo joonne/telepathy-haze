@@ -738,6 +738,7 @@ haze_im_channel_start (HazeIMChannel *self)
 
 static TpMessage *
 _make_message (HazeIMChannel *self,
+               HazeMessageRoute route,
                TpHandle sender,
                char *text_plain,
                PurpleMessageFlags flags,
@@ -756,10 +757,12 @@ _make_message (HazeIMChannel *self,
   tp_cm_message_set_sender (message, sender);
   tp_message_set_uint32 (message, 0, "message-type", type);
 
-  /* FIXME: the second half of this test shouldn't be necessary but prpl-jabber
-   *        or the test are broken.
-   */
-  if (flags & PURPLE_MESSAGE_DELAYED || mtime != now)
+  /* Notices are Normal messages: commhistoryd drops the Notice type. Being
+   * silent, they are stored without a notification. */
+  if (haze_message_route_is_silent (route))
+    tp_message_set_boolean (message, 0, "silent", TRUE);
+
+  if (haze_message_has_sent_time (flags, mtime, now))
     tp_message_set_int64 (message, 0, "message-sent", mtime);
 
   tp_message_set_int64 (message, 0, "message-received", now);
@@ -823,8 +826,9 @@ haze_im_channel_receive (HazeIMChannel *self,
      * scrollback in its model only and never writes it to the database. */
     case HAZE_MESSAGE_ROUTE_RECEIVED:
     case HAZE_MESSAGE_ROUTE_REMOTE_SENT:
+    case HAZE_MESSAGE_ROUTE_NOTICE:
       tp_message_mixin_take_received ((GObject *) self,
-          _make_message (self, sender, text_plain, flags, mtime));
+          _make_message (self, route, sender, text_plain, flags, mtime));
       break;
     case HAZE_MESSAGE_ROUTE_LOCAL_ECHO:
       /* Do nothing: the message mixin emitted sent for us. */
