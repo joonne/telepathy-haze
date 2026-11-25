@@ -51,8 +51,6 @@ telepathy_haze_SOURCES = main.c \
                          protocol.h \
                          request.c \
                          request.h \
-                         util.c \
-                         util.h \
                          $(haze_media_sources)
 
 # Pure helpers without GObject or Telepathy dependencies, shared with the
@@ -60,6 +58,8 @@ telepathy_haze_SOURCES = main.c \
 noinst_LTLIBRARIES = libhaze-pure.la
 libhaze_pure_la_SOURCES = message-route.c \
                           message-route.h \
+                          persistence.c \
+                          persistence.h \
                           privacy.c \
                           privacy.h
 
