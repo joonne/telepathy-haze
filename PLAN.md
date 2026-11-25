@@ -59,25 +59,38 @@ headers. The GObject/Telepathy edges stay thin and are build-checked.
   aliasing and contact-list. These are PII but not message text. Revisit if
   tdlib-purple routes chat content through `purple_notify_*`.
 
-## 3. Persistent libpurple user dir (gap 7)
-- Scope: use `$XDG_DATA_HOME/telepathy-haze` (mode 0700) instead of
-  `mkdtemp`, and stop deleting it on exit. On its own this is not enough:
-  - `HazeConnection` finalize calls `purple_accounts_delete`, which drops
-    the account and its settings (tdlib-purple's `last-message-chat*`
-    markers) and its blist entries. Disconnect must keep the account.
-  - Account creation fails with "a connection already exists" if
-    `accounts.xml` already loaded the account, so Haze must reuse the
-    loaded `PurpleAccount` and only refresh parameters.
-- Secrets: libpurple writes `<password>` to `accounts.xml` only when
-  `remember_password` is set (libpurple `account.c`). Haze never sets it, and
-  Telegram has no account password anyway. Account settings (the phone
-  number as username, prpl options) are written in plaintext. TDLib's own
-  DB sits in `$HOME/.local/share/tdlib/<account>` (tdlib-purple
-  `getBaseDatabasePath`), which is already persistent and independent of
-  the user dir.
-- Tests: pure path builder; pure "reuse vs. create account" decision.
-- Risks: escaping the account name, two Haze processes sharing the dir,
-  and behaviour when MC removes an account (who deletes its settings).
+## 3. Persistent libpurple user dir (gap 7) — DONE
+- Scope: the libpurple user dir is `$XDG_DATA_HOME/telepathy-haze`
+  (default `~/.local/share/telepathy-haze`), created or reset to 0700 and
+  kept on exit. `HAZE_PERSIST` still only controls process lifetime.
+- Accounts: a connection reuses the `PurpleAccount` that was loaded from
+  `accounts.xml` or kept from an earlier connection. It is refused only
+  while another live connection holds the account. On finalize the
+  account is released instead of deleted: it is disabled, its notify and
+  request handles are closed, its conversations are destroyed and
+  `ui_data` is cleared. Its settings (tdlib-purple's
+  `last-message-chat*`), buddies and icons survive. At startup every
+  stored account is disabled, so libpurple never connects one without a
+  connection, even after a crash. Options missing from the parameters are
+  reset to the prpl default rather than inherited. A reused account whose
+  stored status is online is not connected twice.
+- Secrets: `remember_password` is forced FALSE, so libpurple never writes
+  `<password>`. A password from the parameters (or NULL) replaces any
+  stale one. libpurple writes files 0600. Stored in plaintext: the
+  username (phone number), prpl options and per-chat markers, the buddy
+  list (contact names and ids) and buddy icons.
+- Files: `src/persistence.[ch]` (pure), `src/main.c`, `src/connection.c`,
+  `src/contact-list.c` (comment only). Dead `src/util.[ch]` removed.
+- Tests: user-dir path and the create/reuse/refuse table (4 GTest cases),
+  plus an aarch64 smoke run on a private session bus covering reconnect
+  in the same process, a duplicate while live, a restart, and a second
+  account.
+- Not handled: removing an account in Settings leaves its entry in
+  `accounts.xml`, its blist entries, and TDLib's DB in
+  `~/.local/share/tdlib/<phone>`. Haze never learns about the removal.
+  The `sailfish-account-telegram` package or the login helper should clean
+  up, or Haze could prune at startup against Mission Control's account
+  list.
 
 ## 4. System notices (gaps 2, plus bare `NO_LOG`)
 - Scope: route `SYSTEM` and `NO_LOG` (tdlib-purple `getNotificationFlags`)
