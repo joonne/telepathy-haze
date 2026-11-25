@@ -20,3 +20,19 @@ AM_CFLAGS = \
 	@GLIB_CFLAGS@
 
 LDADD = $(top_builddir)/src/libhaze-pure.la @PURPLE_LIBS@ @GLIB_LIBS@
+
+# clang-tidy over the pure helpers and their tests only; legacy upstream
+# sources are not linted. Configuration: $(top_srcdir)/.clang-tidy.
+CLANG_TIDY = clang-tidy
+LINT_HELPERS = message-route persistence privacy
+LINT_FILES = \
+	$(LINT_HELPERS:%=$(top_srcdir)/src/%.c) \
+	$(LINT_HELPERS:%=$(srcdir)/test-%.c)
+
+lint:
+	$(CLANG_TIDY) --quiet \
+	  --header-filter='src/($(shell echo $(LINT_HELPERS) | tr " " "|"))\.h$$' \
+	  $(LINT_FILES) -- -std=gnu99 -I$(top_srcdir) -I$(top_builddir) \
+	  $(subst -I,-isystem ,$(PURPLE_CFLAGS) $(GLIB_CFLAGS))
+
+.PHONY: lint
