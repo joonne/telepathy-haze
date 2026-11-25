@@ -32,6 +32,7 @@
 #include <telepathy-glib/interfaces.h>
 
 #include "debug.h"
+#include "privacy.h"
 #include "im-channel.h"
 #include "connection.h"
 
@@ -418,8 +419,12 @@ haze_write_conv (PurpleConversation *conv,
             haze_write_im (conv, name, message, flags, mtime);
             break;
         default:
-            DEBUG ("ignoring message to conv type %u (flags=%u; message=%s)",
-                type, flags, message);
+            {
+                gchar *summary = haze_message_summary (message, flags);
+
+                DEBUG ("ignoring %s to conv type %u", summary, type);
+                g_free (summary);
+            }
     }
 }
 

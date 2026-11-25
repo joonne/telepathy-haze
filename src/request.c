@@ -51,7 +51,6 @@ haze_request_input (const char *title,
     DEBUG ("    title: %s", (title ? title : "(null)"));
     DEBUG ("    primary: %s", (primary ? primary : "(null)"));
     DEBUG ("    secondary: %s", (secondary ? secondary : "(null)"));
-    DEBUG ("    default_value: %s", default_value ? default_value : "(null)");
 
     return NULL;
 }
