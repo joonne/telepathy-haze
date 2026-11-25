@@ -69,6 +69,10 @@ struct _HazeConnection {
     /* Part of the hack for Jabber media caps */
     gulong status_changed_id;
 
+    /* Token of the message the prpl is writing right now, set by its
+     * "message-token" signal; NULL outside such a write. */
+    gchar *message_token;
+
     HazeConnectionPrivate *priv;
 };
 

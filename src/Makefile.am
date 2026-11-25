@@ -66,6 +66,8 @@ libhaze_pure_la_SOURCES = message-body.c \
                           message-body.h \
                           message-route.c \
                           message-route.h \
+                          message-token.c \
+                          message-token.h \
                           persistence.c \
                           persistence.h \
                           privacy.c \

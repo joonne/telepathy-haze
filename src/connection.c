@@ -34,6 +34,7 @@
 #include <libpurple/conversation.h>
 #include <libpurple/notify.h>
 #include <libpurple/request.h>
+#include <libpurple/signals.h>
 #include <libpurple/version.h>
 
 #include "debug.h"
@@ -45,6 +46,7 @@
 #include "connection-avatars.h"
 #include "connection-mail.h"
 #include "extensions/extensions.h"
+#include "message-token.h"
 #include "persistence.h"
 #include "request.h"
 
@@ -395,6 +397,18 @@ set_option (
   g_hash_table_remove (params, option->pref_name);
 }
 
+static void
+message_token_cb (PurpleAccount *account,
+                  const char *token,
+                  HazeConnection *self)
+{
+    if (account != self->account)
+        return;
+
+    g_free (self->message_token);
+    self->message_token = haze_message_token_parse (token);
+}
+
 /**
  * haze_connection_create_account:
  *
@@ -444,6 +458,11 @@ haze_connection_create_account (HazeConnection *self,
     purple_account_set_password (self->account, priv->password);
 
     self->account->ui_data = self;
+
+    /* Only prpls that register "message-token" (our tdlib-purple) emit it;
+     * for others this connects nothing. */
+    purple_signal_connect (purple_find_prpl (priv->prpl_id), "message-token",
+        self, PURPLE_CALLBACK (message_token_cb), self);
 
     for (l = prpl_info->protocol_options; l != NULL; l = l->next)
       set_option (self->account, l->data, params);
@@ -844,6 +863,9 @@ haze_connection_finalize (GObject *object)
     g_strfreev (self->acceptable_avatar_mime_types);
     g_free (priv->username);
     g_free (priv->password);
+
+    purple_signals_disconnect_by_handle (self);
+    g_free (self->message_token);
 
     if (self->account != NULL)
       release_account (self->account);

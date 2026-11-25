@@ -749,6 +749,7 @@ static TpMessage *
 _make_message (HazeIMChannel *self,
                HazeMessageRoute route,
                TpHandle sender,
+               const char *token,
                char *text_plain,
                PurpleMessageFlags flags,
                time_t mtime)
@@ -773,6 +774,10 @@ _make_message (HazeIMChannel *self,
    * silent, they are stored without a notification. */
   if (haze_message_route_is_silent (route))
     tp_message_set_boolean (message, 0, "silent", TRUE);
+
+  /* Stable per Telegram message, e.g. "<chat_id>:<message_id>". */
+  if (token != NULL)
+    tp_message_set_string (message, 0, "message-token", token);
 
   if (haze_message_has_sent_time (flags, mtime, now))
     tp_message_set_int64 (message, 0, "message-sent", mtime);
@@ -813,7 +818,7 @@ _make_delivery_report (HazeIMChannel *self,
 
 void
 haze_im_channel_receive (HazeIMChannel *self,
-                         const char *who,
+                         const char *token,
                          const char *xhtml_message,
                          PurpleMessageFlags flags,
                          time_t mtime)
@@ -845,7 +850,8 @@ haze_im_channel_receive (HazeIMChannel *self,
     case HAZE_MESSAGE_ROUTE_REMOTE_SENT:
     case HAZE_MESSAGE_ROUTE_NOTICE:
       tp_message_mixin_take_received ((GObject *) self,
-          _make_message (self, route, sender, text_plain, flags, mtime));
+          _make_message (self, route, sender, token, text_plain, flags,
+              mtime));
       break;
     case HAZE_MESSAGE_ROUTE_LOCAL_ECHO:
       /* Do nothing: the message mixin emitted sent for us. */
