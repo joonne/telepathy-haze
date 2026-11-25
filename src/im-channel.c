@@ -29,6 +29,7 @@
 #include "connection.h"
 #include "debug.h"
 #include "conversation-ui.h"
+#include "message-route.h"
 
 /* properties */
 enum
@@ -744,6 +745,7 @@ haze_im_channel_start (HazeIMChannel *self)
 
 static TpMessage *
 _make_message (HazeIMChannel *self,
+               TpHandle sender,
                char *text_plain,
                PurpleMessageFlags flags,
                time_t mtime)
@@ -758,7 +760,7 @@ _make_message (HazeIMChannel *self,
   else if (purple_message_meify (text_plain, -1))
     type = TP_CHANNEL_TEXT_MESSAGE_TYPE_ACTION;
 
-  tp_cm_message_set_sender (message, self->priv->handle);
+  tp_cm_message_set_sender (message, sender);
   tp_message_set_uint32 (message, 0, "message-type", type);
 
   if (flags & PURPLE_MESSAGE_DELAYED)
@@ -809,6 +811,10 @@ haze_im_channel_receive (HazeIMChannel *self,
                          time_t mtime)
 {
   gchar *line_broken, *text_plain;
+  HazeMessageRoute route = haze_message_route (flags);
+  TpHandle sender = haze_message_route_sender (route,
+      tp_base_connection_get_self_handle ((TpBaseConnection *) self->priv->conn),
+      self->priv->handle);
 
   /* Replaces newline characters with <br>, which then get turned back into
    * newlines by purple_markup_strip_html (which replaces "\n" with " ")...
@@ -817,31 +823,29 @@ haze_im_channel_receive (HazeIMChannel *self,
   text_plain = purple_markup_strip_html (line_broken);
   g_free (line_broken);
 
-  if (flags & PURPLE_MESSAGE_RECV)
-    tp_message_mixin_take_received ((GObject *) self,
-        _make_message (self, text_plain, flags, mtime));
-  else if (flags & PURPLE_MESSAGE_SEND)
-  {
-    if (flags & PURPLE_MESSAGE_REMOTE_SEND)
+  switch (route)
     {
-      HazeIMChannelPrivate *priv = self->priv;
-      TpMessage *message = _make_message (self, text_plain, flags, mtime);
-      TpBaseConnection *conn = (TpBaseConnection *) (priv->conn);
-      TpHandleRepoIface *contact_handles =
-          tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
-      TpHandle handle = tp_handle_ensure (contact_handles, who, NULL, NULL);
-
-      tp_cm_message_set_sender (message, handle);
-      tp_message_set_boolean (message, 0, "scrollback", TRUE);
-      tp_message_mixin_take_received ((GObject *) self, message);
+    /* Own messages sent from another device are received messages whose
+     * sender is the self handle; commhistoryd stores those as outbound.
+     * They are deliberately not marked as scrollback: commhistoryd keeps
+     * scrollback in its model only and never writes it to the database. */
+    case HAZE_MESSAGE_ROUTE_RECEIVED:
+    case HAZE_MESSAGE_ROUTE_REMOTE_SENT:
+      tp_message_mixin_take_received ((GObject *) self,
+          _make_message (self, sender, text_plain, flags, mtime));
+      break;
+    case HAZE_MESSAGE_ROUTE_LOCAL_ECHO:
+      /* Do nothing: the message mixin emitted sent for us. */
+      break;
+    case HAZE_MESSAGE_ROUTE_DELIVERY_ERROR:
+      tp_message_mixin_take_received ((GObject *) self,
+          _make_delivery_report (self, text_plain));
+      break;
+    case HAZE_MESSAGE_ROUTE_IGNORED:
+    default:
+      DEBUG ("channel %u: ignoring message %s with flags %u",
+          self->priv->handle, text_plain, flags);
     }
-  }
-  else if (flags & PURPLE_MESSAGE_ERROR)
-    tp_message_mixin_take_received ((GObject *) self,
-        _make_delivery_report (self, text_plain));
-  else
-    DEBUG ("channel %u: ignoring message %s with flags %u",
-        self->priv->handle, text_plain, flags);
 
   g_free (text_plain);
 }

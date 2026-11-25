@@ -51,6 +51,8 @@ telepathy_haze_SOURCES = main.c \
                          mu-channel-manager.h \
                          mu-channel.c \
                          mu-channel.h \
+                         message-route.c \
+                         message-route.h \
                          notify.c \
                          notify.h \
                          protocol.c \
