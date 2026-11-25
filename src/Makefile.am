@@ -62,7 +62,9 @@ telepathy_haze_SOURCES = main.c \
 # Pure helpers without GObject or Telepathy dependencies, shared with the
 # unit tests in tests/.
 noinst_LTLIBRARIES = libhaze-pure.la
-libhaze_pure_la_SOURCES = message-route.c \
+libhaze_pure_la_SOURCES = message-body.c \
+                          message-body.h \
+                          message-route.c \
                           message-route.h \
                           persistence.c \
                           persistence.h \

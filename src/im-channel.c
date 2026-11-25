@@ -29,6 +29,7 @@
 #include "connection.h"
 #include "debug.h"
 #include "conversation-ui.h"
+#include "message-body.h"
 #include "message-route.h"
 #include "privacy.h"
 
@@ -817,16 +818,20 @@ haze_im_channel_receive (HazeIMChannel *self,
                          PurpleMessageFlags flags,
                          time_t mtime)
 {
-  gchar *line_broken, *text_plain;
+  gchar *with_placeholders, *line_broken, *text_plain;
   HazeMessageRoute route = haze_message_route (flags);
   TpHandle sender = haze_message_route_sender (route,
       tp_base_connection_get_self_handle ((TpBaseConnection *) self->priv->conn),
       self->priv->handle);
 
+  /* purple_markup_strip_html drops <img>, which would leave a photo or
+   * sticker as an empty message. */
+  with_placeholders = haze_markup_replace_images (xhtml_message);
   /* Replaces newline characters with <br>, which then get turned back into
    * newlines by purple_markup_strip_html (which replaces "\n" with " ")...
    */
-  line_broken = purple_strdup_withhtml (xhtml_message);
+  line_broken = purple_strdup_withhtml (with_placeholders);
+  g_free (with_placeholders);
   text_plain = purple_markup_strip_html (line_broken);
   g_free (line_broken);
 

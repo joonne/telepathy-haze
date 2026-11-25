@@ -52,3 +52,4 @@ autom4te.cache
 /tests/*.trs
 /tests/test-privacy
 /tests/test-persistence
+/tests/test-message-body
