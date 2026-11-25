@@ -29,6 +29,7 @@
 #include "connection.h"
 #include "debug.h"
 #include "conversation-ui.h"
+#include "privacy.h"
 
 
 /* properties */
@@ -897,8 +898,10 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *who,
     }
     else
     {
-        DEBUG ("channel %u: ignoring message %s with flags %u",
-               self->priv->handle, text_plain, flags);
+        gchar *summary = haze_message_summary (text_plain, flags);
+
+        DEBUG ("channel %u: ignoring %s", self->priv->handle, summary);
+        g_free (summary);
     }
 
     g_free (text_plain);
