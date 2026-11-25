@@ -166,14 +166,55 @@ headers. The GObject/Telepathy edges stay thin and are build-checked.
   `HAZE_DEBUG=purple` and look for that ID versus "Incoming update: new
   message".
 
-## 5. Message tokens, dedupe, delivery/read reports, edits (gap 4)
-- Scope: give received messages a stable `message-token` (needs the Telegram
-  message id: tdlib-purple does not pass it through libpurple, so this needs a
-  small tdlib-purple signal or patch). Return a token from `send` and emit
-  delivery reports that carry `delivery-token`. Add `supersedes` for edits.
-- Tests: token formatting and parsing helpers, and report header builders.
-- Risks: this is the largest cross-component change, and it may require us
-  to own a tdlib-purple patch.
+## 5a. Message tokens on received messages — DONE
+- Side channel: tdlib-purple fork, branch `sailfish` (pinned 2681f09 plus
+  a2612d5). It registers a `message-token` signal on its plugin handle,
+  `void (PurpleAccount *, const char *token)`. `showMessageTextIm`
+  emits it with the token right before each conversation write and with
+  NULL right after, using a RAII scope. Haze connects to the signal on
+  its prpl's plugin handle, keeps the last parsed token on the
+  HazeConnection, and sets `message-token` in `_make_message`.
+  - Why a signal: libpurple 2.x carries no id in write_im. A
+    conversation data key would need the conversation to exist before
+    `serv_got_im` creates it, and markup tricks would leak into other UIs
+    and logs. The signal is keyed by account and everything runs
+    synchronously on the main loop, so concurrent chats cannot
+    interleave. A write that never reaches Haze, such as a chat
+    conversation, is closed by the NULL.
+- Token format: `<chat_id>:<message_id>` for content and
+  `<chat_id>:<message_id>:notice` for a notice about that message,
+  because one message can yield both (caption plus "Downloading photo").
+  Ids are TDLib's decimal int64; chat ids of groups and channels are
+  negative. Server message ids are stable across restarts and devices of
+  the same account. Writes without a message id (call state, send
+  failures, "Future messages…") get no token. Haze accepts any graphic
+  ASCII up to 128 bytes, so no text can pass, and never logs tokens.
+- Tests: tdlib-purple `unit-tests` (gtest, 4 cases) and Haze
+  `test-message-token` (6 cases), plus lint. A runtime check on i486
+  showed the signal is registered and connected (no "Signal data …
+  not found" in purple debug). Emission with real traffic is unverified.
+- tdlib-purple's existing `tests` target no longer compiles against
+  TDLib 1.8.35 (API drift in `sendMessage`, `viewMessages`,
+  `uploadFile`) and needs C++17 for the current gtest. Out of scope.
+- Finding: commhistoryd does not dedupe on `message-token`. Events has
+  only a non-unique index on it. `TextChannelListener` looks tokens up
+  only for `supersedes` and delivery reports, so a re-sent message
+  is stored twice. Using `supersedes` = token for dedupe would rewrite
+  the old event, mark it unread and notify again, so that does not
+  work either. Today the persistent markers (step 3) prevent
+  re-fetches. Real dedupe needs Haze-side memory of recent tokens or a
+  commhistoryd change; decide in 5b.
+- Not done (later): a "hideable progress notice" flag. Progress notices
+  share one `showMessageText` call (and its flags) with the caption,
+  so it needs per-part flags in tdlib-purple.
+
+## 5b. Tokens for sent messages, delivery and read reports, edits
+- Scope: return a token from `send` (TDLib swaps the temporary id for the
+  server id on `updateMessageSendSucceeded`), emit delivery reports that
+  carry `delivery-token`, add `supersedes` for edits (`updateMessageContent`),
+  and handle send failures as reports for the failed message.
+- Risks: CHD's report handling (an empty token is dropped) and the
+  dedupe decision above.
 
 ## 6. has_focus and read state (gap 6)
 - Scope: implement `has_focus` as FALSE until a Telepathy client
