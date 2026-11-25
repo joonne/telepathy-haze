@@ -9,19 +9,32 @@
 
 #include "message-route.h"
 
-HazeMessageRoute
-haze_message_route (PurpleMessageFlags flags)
+static gboolean
+has_flag (guint flags,
+          PurpleMessageFlags flag)
 {
-  if (flags & PURPLE_MESSAGE_RECV)
-    return HAZE_MESSAGE_ROUTE_RECEIVED;
+  return (flags & (guint) flag) != 0;
+}
 
-  if (flags & PURPLE_MESSAGE_SEND)
-    return (flags & PURPLE_MESSAGE_REMOTE_SEND)
-        ? HAZE_MESSAGE_ROUTE_REMOTE_SENT
-        : HAZE_MESSAGE_ROUTE_LOCAL_ECHO;
+HazeMessageRoute
+haze_message_route (guint flags)
+{
+  if (has_flag (flags, PURPLE_MESSAGE_RECV))
+    {
+      return HAZE_MESSAGE_ROUTE_RECEIVED;
+    }
 
-  if (flags & PURPLE_MESSAGE_ERROR)
-    return HAZE_MESSAGE_ROUTE_DELIVERY_ERROR;
+  if (has_flag (flags, PURPLE_MESSAGE_SEND))
+    {
+      return has_flag (flags, PURPLE_MESSAGE_REMOTE_SEND)
+          ? HAZE_MESSAGE_ROUTE_REMOTE_SENT
+          : HAZE_MESSAGE_ROUTE_LOCAL_ECHO;
+    }
+
+  if (has_flag (flags, PURPLE_MESSAGE_ERROR))
+    {
+      return HAZE_MESSAGE_ROUTE_DELIVERY_ERROR;
+    }
 
   return HAZE_MESSAGE_ROUTE_IGNORED;
 }

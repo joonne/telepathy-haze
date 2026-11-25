@@ -16,13 +16,14 @@ G_BEGIN_DECLS
 typedef enum {
     HAZE_PURPLE_DEBUG_DROP,
     HAZE_PURPLE_DEBUG_SENDER,
-    HAZE_PURPLE_DEBUG_LOG
+    HAZE_PURPLE_DEBUG_LOG,
 } HazePurpleDebugDestination;
 
 HazePurpleDebugDestination haze_purple_debug_destination (
     gboolean log_purple, gboolean sender_enabled);
 
-gchar *haze_message_summary (const gchar *text, PurpleMessageFlags flags);
+/* flags: a bitwise OR of PurpleMessageFlags */
+gchar *haze_message_summary (const gchar *text, guint flags);
 
 G_END_DECLS
 

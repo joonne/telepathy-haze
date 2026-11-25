@@ -6,7 +6,8 @@ static void
 test_remote_sent_is_routed_as_own_message (void)
 {
   g_assert_cmpint (
-      haze_message_route (PURPLE_MESSAGE_SEND | PURPLE_MESSAGE_REMOTE_SEND),
+      haze_message_route (
+          (guint) PURPLE_MESSAGE_SEND | (guint) PURPLE_MESSAGE_REMOTE_SEND),
       ==, HAZE_MESSAGE_ROUTE_REMOTE_SENT);
 }
 

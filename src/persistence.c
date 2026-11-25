@@ -20,7 +20,9 @@ haze_account_action (gboolean stored,
                      gboolean in_use)
 {
   if (!stored)
-    return HAZE_ACCOUNT_CREATE;
+    {
+      return HAZE_ACCOUNT_CREATE;
+    }
 
   return in_use ? HAZE_ACCOUNT_REFUSE : HAZE_ACCOUNT_REUSE;
 }

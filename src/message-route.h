@@ -18,10 +18,11 @@ typedef enum {
     HAZE_MESSAGE_ROUTE_REMOTE_SENT,    /* sent by us from another device */
     HAZE_MESSAGE_ROUTE_LOCAL_ECHO,     /* sent by us via Telepathy */
     HAZE_MESSAGE_ROUTE_DELIVERY_ERROR, /* sending failed */
-    HAZE_MESSAGE_ROUTE_IGNORED
+    HAZE_MESSAGE_ROUTE_IGNORED,
 } HazeMessageRoute;
 
-HazeMessageRoute haze_message_route (PurpleMessageFlags flags);
+/* flags: a bitwise OR of PurpleMessageFlags */
+HazeMessageRoute haze_message_route (guint flags);
 
 guint haze_message_route_sender (HazeMessageRoute route, guint self_handle,
     guint contact_handle);

@@ -18,7 +18,7 @@ gchar *haze_user_dir_path (const gchar *data_home);
 typedef enum {
     HAZE_ACCOUNT_CREATE,
     HAZE_ACCOUNT_REUSE,
-    HAZE_ACCOUNT_REFUSE
+    HAZE_ACCOUNT_REFUSE,
 } HazeAccountAction;
 
 HazeAccountAction haze_account_action (gboolean stored, gboolean in_use);
