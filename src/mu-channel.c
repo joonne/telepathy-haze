@@ -30,6 +30,7 @@
 #include "debug.h"
 #include "conversation-ui.h"
 #include "privacy.h"
+#include "room-title.h"
 
 
 /* properties */
@@ -75,6 +76,7 @@ G_DEFINE_TYPE_WITH_CODE(HazeMUChannel, haze_mu_channel, G_TYPE_OBJECT,
     G_IMPLEMENT_INTERFACE (TP_TYPE_SVC_CHANNEL_INTERFACE_GROUP,
         tp_group_mixin_iface_init);
     G_IMPLEMENT_INTERFACE (TP_TYPE_SVC_CHANNEL_INTERFACE_ROOM, NULL);
+    G_IMPLEMENT_INTERFACE (TP_TYPE_SVC_CHANNEL_INTERFACE_ROOM_CONFIG, NULL);
     G_IMPLEMENT_INTERFACE (TP_TYPE_SVC_CHANNEL_INTERFACE_MESSAGES,
         tp_message_mixin_messages_iface_init);
     G_IMPLEMENT_INTERFACE (TP_TYPE_CHANNEL_IFACE, NULL);
@@ -160,6 +162,8 @@ _haze_mu_channel_interfaces (HazeMUChannel *chan)
       TP_IFACE_CHANNEL_INTERFACE_GROUP,
       TP_IFACE_CHANNEL_INTERFACE_MESSAGES,
       TP_IFACE_CHANNEL_INTERFACE_DESTROYABLE,
+      TP_IFACE_CHANNEL_INTERFACE_ROOM,
+      TP_IFACE_CHANNEL_INTERFACE_ROOM_CONFIG,
       NULL
   };
 
@@ -651,6 +655,55 @@ const gchar *message, GError **error)
     return TRUE;
 }
 
+/* Room2 and RoomConfig1 are read-only: a prpl chat only has a name and a
+ * title, which clients such as commhistoryd show as the conversation name. */
+static void
+room_props_getter (GObject *object,
+                   GQuark iface,
+                   GQuark name,
+                   GValue *value,
+                   gpointer getter_data)
+{
+    HazeMUChannelPrivate *priv = HAZE_MU_CHANNEL (object)->priv;
+    const gchar *prop = g_quark_to_string (name);
+    gchar *room_name = NULL;
+
+    g_object_get (object, "target-id", &room_name, NULL);
+
+    if (!tp_strdiff (prop, "RoomName"))
+    {
+        g_value_set_string (value, room_name);
+    }
+    else if (!tp_strdiff (prop, "Server"))
+    {
+        /* D-Bus strings cannot be NULL */
+        g_value_set_static_string (value, "");
+    }
+    else if (!tp_strdiff (prop, "Title"))
+    {
+        const gchar *title = priv->conv != NULL ?
+            purple_conversation_get_title (priv->conv) : NULL;
+
+        g_value_take_string (value, haze_room_title (title, room_name));
+    }
+    else if (!tp_strdiff (prop, "ConfigurationRetrieved"))
+    {
+        g_value_set_boolean (value, TRUE);
+    }
+    else if (!tp_strdiff (prop, "MutableProperties"))
+    {
+        static const gchar * const none[] = { NULL };
+
+        g_value_set_boxed (value, none);
+    }
+    else
+    {
+        /* CanUpdateConfiguration: FALSE */
+    }
+
+    g_free (room_name);
+}
+
 static void
 haze_mu_channel_class_init (HazeMUChannelClass *klass)
 {
@@ -669,11 +722,33 @@ haze_mu_channel_class_init (HazeMUChannelClass *klass)
         { "InitiatorID", "initiator-id", NULL },
         { NULL }
     };
+    static TpDBusPropertiesMixinPropImpl room_props[] = {
+        { "RoomName", NULL, NULL },
+        { "Server", NULL, NULL },
+        { NULL }
+    };
+    static TpDBusPropertiesMixinPropImpl room_config_props[] = {
+        { "Title", NULL, NULL },
+        { "ConfigurationRetrieved", NULL, NULL },
+        { "CanUpdateConfiguration", NULL, NULL },
+        { "MutableProperties", NULL, NULL },
+        { NULL }
+    };
     static TpDBusPropertiesMixinIfaceImpl prop_interfaces[] = {
         { TP_IFACE_CHANNEL,
           tp_dbus_properties_mixin_getter_gobject_properties,
           NULL,
           channel_props,
+        },
+        { TP_IFACE_CHANNEL_INTERFACE_ROOM,
+          room_props_getter,
+          NULL,
+          room_props,
+        },
+        { TP_IFACE_CHANNEL_INTERFACE_ROOM_CONFIG,
+          room_props_getter,
+          NULL,
+          room_config_props,
         },
         { NULL }
     };
@@ -964,4 +1039,13 @@ haze_mu_channel_pending_messages_removed (HazeMUChannel *self,
 
     if (ui_data->chat_active)
         purple_conversation_update(conv, PURPLE_CONV_UPDATE_UNSEEN);
+}
+
+void
+haze_mu_channel_title_changed (HazeMUChannel *self)
+{
+    static const gchar * const changed[] = { "Title", NULL };
+
+    tp_dbus_properties_mixin_emit_properties_changed (G_OBJECT (self),
+        TP_IFACE_CHANNEL_INTERFACE_ROOM_CONFIG, changed);
 }

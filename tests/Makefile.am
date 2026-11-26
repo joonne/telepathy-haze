@@ -7,7 +7,7 @@ endif
 CLEANFILES = haze-testing.log
 
 TESTS = test-message-body test-message-route test-message-token \
-	test-persistence test-privacy
+	test-persistence test-privacy test-room-title
 check_PROGRAMS = $(TESTS)
 
 test_message_body_SOURCES = test-message-body.c
@@ -15,6 +15,7 @@ test_message_route_SOURCES = test-message-route.c
 test_message_token_SOURCES = test-message-token.c
 test_persistence_SOURCES = test-persistence.c
 test_privacy_SOURCES = test-privacy.c
+test_room_title_SOURCES = test-room-title.c
 
 AM_CFLAGS = \
 	-I$(top_srcdir) \
@@ -27,7 +28,8 @@ LDADD = $(top_builddir)/src/libhaze-pure.la @PURPLE_LIBS@ @GLIB_LIBS@
 # clang-tidy over the pure helpers and their tests only; legacy upstream
 # sources are not linted. Configuration: $(top_srcdir)/.clang-tidy.
 CLANG_TIDY = clang-tidy
-LINT_HELPERS = message-body message-route message-token persistence privacy
+LINT_HELPERS = message-body message-route message-token persistence privacy \
+	room-title
 LINT_FILES = \
 	$(LINT_HELPERS:%=$(top_srcdir)/src/%.c) \
 	$(LINT_HELPERS:%=$(srcdir)/test-%.c)

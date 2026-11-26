@@ -71,7 +71,9 @@ libhaze_pure_la_SOURCES = message-body.c \
                           persistence.c \
                           persistence.h \
                           privacy.c \
-                          privacy.h
+                          privacy.h \
+                          room-title.c \
+                          room-title.h
 
 telepathy_haze_LDADD = $(top_builddir)/extensions/libhaze-extensions.la \
                        libhaze-pure.la

@@ -71,6 +71,8 @@ GType haze_mu_channel_get_type (void);
 
 void haze_mu_channel_start (HazeMUChannel *self);
 
+void haze_mu_channel_title_changed (HazeMUChannel *self);
+
 void haze_mu_channel_receive (HazeMUChannel *self, const char *who,
     const char *xhtml_message, PurpleMessageFlags flags, time_t mtime);
 

@@ -260,13 +260,27 @@ conversation_updated_cb (PurpleConversation *conv, PurpleConvUpdateType type,
     PurpleTypingState typing;
     TpChannelChatState state;
 
-    if (type != PURPLE_CONV_UPDATE_TYPING)
-        return;
-
     if (conv->type != PURPLE_CONV_TYPE_CHAT)
         return;
 
     ui_data = PURPLE_CONV_GET_HAZE_UI_DATA (conv);
+
+    if (type == PURPLE_CONV_UPDATE_TITLE)
+    {
+        /* purple_conversation_new sets the title before Haze sees the
+         * conversation; only tell open channels, a title alone opens none */
+        if (ui_data == NULL)
+            return;
+        chan = g_hash_table_lookup (muc_manager->priv->channels,
+            GINT_TO_POINTER (ui_data->contact_handle));
+        if (chan != NULL)
+            haze_mu_channel_title_changed (chan);
+        return;
+    }
+
+    if (type != PURPLE_CONV_UPDATE_TYPING)
+        return;
+
     typing = purple_conv_im_get_typing_state (PURPLE_CONV_IM (conv));
 
     switch (typing)
