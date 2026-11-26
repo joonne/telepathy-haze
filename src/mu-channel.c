@@ -25,11 +25,14 @@
 #include <telepathy-glib/interfaces.h>
 #include <telepathy-glib/svc-generic.h>
 
+#include <libpurple/server.h>
+
 #include "mu-channel.h"
 #include "connection.h"
 #include "debug.h"
 #include "conversation-ui.h"
 #include "privacy.h"
+#include "room-join.h"
 #include "room-title.h"
 
 
@@ -837,6 +840,21 @@ haze_mu_channel_init (HazeMUChannel *self)
                                               HazeMUChannelPrivate);
 }
 
+static void
+join_through_prpl (PurpleAccount *account, const char *room_name)
+{
+    PurpleConnection *gc = purple_account_get_connection (account);
+    PurplePluginProtocolInfo *prpl_info = PURPLE_PLUGIN_PROTOCOL_INFO (gc->prpl);
+    GHashTable *components;
+
+    if (prpl_info->chat_info_defaults == NULL)
+        return;
+
+    components = prpl_info->chat_info_defaults (gc, room_name);
+    serv_join_chat (gc, components);
+    g_hash_table_destroy (components);
+}
+
 void
 haze_mu_channel_start (HazeMUChannel *self)
 {
@@ -850,6 +868,15 @@ haze_mu_channel_start (HazeMUChannel *self)
     recipient = tp_handle_inspect(contact_handles, priv->handle);
     priv->conv = purple_find_conversation_with_account(
         PURPLE_CONV_TYPE_CHAT, recipient, priv->conn->account);
+
+    if (haze_room_needs_join (priv->conv != NULL, priv->conv != NULL
+            && purple_conv_chat_has_left (PURPLE_CONV_CHAT (priv->conv))))
+    {
+        /* Only the prpl knows the chat id; a bare conversation has none */
+        join_through_prpl (priv->conn->account, recipient);
+        priv->conv = purple_find_conversation_with_account(
+            PURPLE_CONV_TYPE_CHAT, recipient, priv->conn->account);
+    }
 
     if (!priv->conv)
     {
