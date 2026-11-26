@@ -124,10 +124,24 @@ test_received_is_not_silent (void)
   g_assert_false (haze_message_route_is_silent (HAZE_MESSAGE_ROUTE_RECEIVED));
 }
 
+static void
+test_own_chat_message_stays_own (void)
+{
+  /* purple_conv_chat_write adds RECV when the writer is not the chat nick,
+   * even to a message the prpl wrote as SEND */
+  g_assert_cmpint (
+      haze_message_route (
+          (guint) PURPLE_MESSAGE_SEND | (guint) PURPLE_MESSAGE_RECV),
+      ==, HAZE_MESSAGE_ROUTE_LOCAL_ECHO);
+}
+
 int
 main (int argc, char **argv)
 {
   g_test_init (&argc, &argv, NULL);
+
+  g_test_add_func ("/message-route/own-chat-message",
+      test_own_chat_message_stays_own);
 
   g_test_add_func ("/message-route/remote-sent",
       test_remote_sent_is_routed_as_own_message);
