@@ -526,6 +526,20 @@ haze_mu_channel_manager_type_foreach_channel_class (GType type,
     func (type, room_name_fixed, allowed_room_properties, user_data);
 }
 
+/* Multi-user channels keep their room in the contact repo, like the chats
+ * libpurple opens; a requested room arrives as a room-repo handle. */
+static TpHandle
+room_handle_as_contact (TpBaseConnection *base_conn, TpHandle room_handle)
+{
+    TpHandleRepoIface *room_repo =
+        tp_base_connection_get_handles (base_conn, TP_HANDLE_TYPE_ROOM);
+    TpHandleRepoIface *contact_repo =
+        tp_base_connection_get_handles (base_conn, TP_HANDLE_TYPE_CONTACT);
+
+    return tp_handle_ensure (contact_repo,
+        tp_handle_inspect (room_repo, room_handle), NULL, NULL);
+}
+
 static gboolean
 haze_mu_channel_manager_request (HazeMuChannelManager *self,
     gpointer request_token, GHashTable *request_properties,
@@ -554,8 +568,8 @@ haze_mu_channel_manager_request (HazeMuChannelManager *self,
         return FALSE;
     }
 
-    handle = tp_asv_get_uint32 (request_properties,
-        TP_PROP_CHANNEL_TARGET_HANDLE, NULL);
+    handle = room_handle_as_contact (base_conn, tp_asv_get_uint32 (
+        request_properties, TP_PROP_CHANNEL_TARGET_HANDLE, NULL));
 
     g_assert (handle != 0);
 
