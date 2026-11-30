@@ -57,6 +57,7 @@
 #include "notify.h"
 #include "persistence.h"
 #include "request.h"
+#include "share-service.h"
 
 #ifdef ENABLE_MEDIA
 #include "media-backend.h"
@@ -231,6 +232,8 @@ init_libpurple (void)
         PURPLE_MAJOR_VERSION, PURPLE_MINOR_VERSION, PURPLE_MICRO_VERSION);
 
     set_libpurple_preferences ();
+
+    haze_share_service_start ();
 
 #ifdef ENABLE_MEDIA
     purple_media_manager_set_backend_type (purple_media_manager_get (),

@@ -7,7 +7,7 @@ endif
 CLEANFILES = haze-testing.log
 
 TESTS = test-media-note test-message-body test-message-route test-message-token \
-	test-persistence test-privacy test-room-title test-room-join
+	test-persistence test-privacy test-room-title test-room-join test-share-request
 check_PROGRAMS = $(TESTS)
 
 test_media_note_SOURCES = test-media-note.c
@@ -18,6 +18,7 @@ test_persistence_SOURCES = test-persistence.c
 test_privacy_SOURCES = test-privacy.c
 test_room_title_SOURCES = test-room-title.c
 test_room_join_SOURCES = test-room-join.c
+test_share_request_SOURCES = test-share-request.c
 
 AM_CFLAGS = \
 	-I$(top_srcdir) \
@@ -31,7 +32,7 @@ LDADD = $(top_builddir)/src/libhaze-pure.la @PURPLE_LIBS@ @GLIB_LIBS@
 # sources are not linted. Configuration: $(top_srcdir)/.clang-tidy.
 CLANG_TIDY = clang-tidy
 LINT_HELPERS = media-note message-body message-route message-token persistence privacy \
-	room-title room-join
+	room-title room-join share-request
 LINT_FILES = \
 	$(LINT_HELPERS:%=$(top_srcdir)/src/%.c) \
 	$(LINT_HELPERS:%=$(srcdir)/test-%.c)

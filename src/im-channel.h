@@ -69,6 +69,9 @@ GType haze_im_channel_get_type (void);
 
 void haze_im_channel_start (HazeIMChannel *self);
 
+/* The libpurple conversation the channel sends through. */
+PurpleConversation *haze_im_channel_get_conversation (HazeIMChannel *self);
+
 void haze_im_channel_receive (HazeIMChannel *self, const char *token,
     const char *xhtml_message,
     PurpleMessageFlags flags, time_t mtime);

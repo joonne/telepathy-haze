@@ -25,6 +25,8 @@
 
 #include <libpurple/conversation.h>
 
+#include "im-channel.h"
+
 G_BEGIN_DECLS
 
 #define HAZE_TYPE_IM_CHANNEL_FACTORY \
@@ -58,6 +60,11 @@ struct _HazeImChannelFactoryClass {
 GType haze_im_channel_factory_get_type (void) G_GNUC_CONST;
 
 void haze_im_create_conversation (PurpleConversation *conv);
+
+/* The channel with the contact, opened (and announced) if need be. NULL
+ * for a name that is no contact. */
+HazeIMChannel *haze_im_channel_factory_ensure (HazeImChannelFactory *self,
+    const gchar *who);
 
 G_END_DECLS
 

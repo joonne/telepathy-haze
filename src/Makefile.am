@@ -57,6 +57,8 @@ telepathy_haze_SOURCES = main.c \
                          protocol.h \
                          received-media.c \
                          received-media.h \
+                         share-service.c \
+                         share-service.h \
                          request.c \
                          request.h \
                          $(haze_media_sources)
@@ -79,7 +81,9 @@ libhaze_pure_la_SOURCES = media-note.c \
                           room-title.c \
                           room-title.h \
                           room-join.c \
-                          room-join.h
+                          room-join.h \
+                          share-request.c \
+                          share-request.h
 
 telepathy_haze_LDADD = $(top_builddir)/extensions/libhaze-extensions.la \
                        libhaze-pure.la

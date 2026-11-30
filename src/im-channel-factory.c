@@ -352,6 +352,20 @@ get_im_channel (HazeImChannelFactory *self,
     return chan;
 }
 
+HazeIMChannel *
+haze_im_channel_factory_ensure (HazeImChannelFactory *self, const gchar *who)
+{
+    TpBaseConnection *conn = (TpBaseConnection *) self->priv->conn;
+    TpHandleRepoIface *contact_repo =
+        tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
+    TpHandle handle = tp_handle_ensure (contact_repo, who, NULL, NULL);
+
+    if (handle == 0)
+        return NULL;
+    return get_im_channel (self, handle,
+        tp_base_connection_get_self_handle (conn), NULL, NULL);
+}
+
 static void
 close_all (HazeImChannelFactory *self)
 {

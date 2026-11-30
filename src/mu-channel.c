@@ -886,6 +886,12 @@ haze_mu_channel_start (HazeMUChannel *self)
     }
 }
 
+PurpleConversation *
+haze_mu_channel_get_conversation (HazeMUChannel *self)
+{
+    return self->priv->conv;
+}
+
 static TpMessage *
 _make_message (HazeMUChannel *self, char *text_plain, PurpleMessageFlags flags,
     time_t mtime)

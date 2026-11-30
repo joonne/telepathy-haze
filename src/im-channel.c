@@ -746,6 +746,12 @@ haze_im_channel_start (HazeIMChannel *self)
     }
 }
 
+PurpleConversation *
+haze_im_channel_get_conversation (HazeIMChannel *self)
+{
+    return self->priv->conv;
+}
+
 static TpMessage *
 _make_message (HazeIMChannel *self,
                HazeMessageRoute route,

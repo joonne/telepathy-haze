@@ -334,6 +334,20 @@ haze_mu_channel_manager_class_init (HazeMuChannelManagerClass *klass)
         (PurpleCallback) conversation_updated_cb, NULL);
 }
 
+HazeMUChannel *
+haze_mu_channel_manager_ensure (HazeMuChannelManager *self, const gchar *room)
+{
+    TpBaseConnection *conn = (TpBaseConnection *) self->priv->conn;
+    TpHandleRepoIface *contact_repo =
+        tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
+    TpHandle handle = tp_handle_ensure (contact_repo, room, NULL, NULL);
+
+    if (handle == 0)
+        return NULL;
+    return get_mu_channel (self, handle,
+        tp_base_connection_get_self_handle (conn), NULL, NULL);
+}
+
 static void
 close_all (HazeMuChannelManager *self)
 {

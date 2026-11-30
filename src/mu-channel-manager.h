@@ -26,6 +26,8 @@
 
 #include <libpurple/conversation.h>
 
+#include "mu-channel.h"
+
 G_BEGIN_DECLS
 
 #define HAZE_TYPE_MU_CHANNEL_MANAGER \
@@ -59,6 +61,11 @@ struct _HazeMuChannelManagerClass {
 GType haze_mu_channel_manager_get_type (void) G_GNUC_CONST;
 
 void haze_mu_create_conversation (PurpleConversation *conv);
+
+/* The channel for the room, opened (joining it through the prpl) and
+ * announced if need be. NULL for a name that is no room. */
+HazeMUChannel *haze_mu_channel_manager_ensure (HazeMuChannelManager *self,
+    const gchar *room);
 
 G_END_DECLS
 
