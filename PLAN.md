@@ -238,11 +238,18 @@ headers. The GObject/Telepathy edges stay thin and are build-checked.
 - Scope: xfer UI ops so tdlib-purple downloads files, and `request_action`.
   Map `<img id=N>` imgstore entries to extra message parts or to files plus
   links in the text.
-- Risks: CHD stores only text for IM. Attachments need MMS-style parts that
-  CHD may ignore.
+- Risks: CHD stores only text for IM (`textchannellistener.cpp:1205-1225`).
+  Attachments need the commhistoryd fork to keep parts in
+  `data/<eventId>/`, and stock Messages may not show them for IM events.
+- Depends on the rendering gate (P0) in sailfish-telepathy `docs/media.md`.
 
 ## 10. Outgoing media / FileTransfer channel (gap 5b)
-- Risks: the stock Messages app likely offers no IM attachment UI.
+- Risks: the stock Messages app likely offers no IM attachment UI, and its
+  sends are text only (`nemo-qml-plugin-messages/src/conversationchannel.cpp:287-305`).
+- Plan: send through a Sailfish share plugin ("Share → Telegram") that hands
+  the file to the Text channel. Images go via imgstore as Telegram photos;
+  other files go via auto-accepted libpurple file transfers as documents. See
+  sailfish-telepathy `docs/media.md`.
 
 ## 11. MUC: groups, supergroups, channels (gap 1)
 - Scope: a ROOM handle repo, `write_chat`, a Text channel per chat, and
