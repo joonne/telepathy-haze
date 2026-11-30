@@ -30,6 +30,7 @@
 #include "debug.h"
 #include "conversation-ui.h"
 #include "message-body.h"
+#include "received-media.h"
 #include "message-route.h"
 #include "privacy.h"
 
@@ -830,8 +831,9 @@ haze_im_channel_receive (HazeIMChannel *self,
       self->priv->handle);
 
   /* purple_markup_strip_html drops <img>, which would leave a photo or
-   * sticker as an empty message. */
-  with_placeholders = haze_markup_replace_images (xhtml_message);
+   * sticker as an empty message. Media is saved where the phone's apps look,
+   * with a line in its place, since Messages shows IM text only. */
+  with_placeholders = haze_markup_save_media (xhtml_message, &haze_received_media);
   /* Replaces newline characters with <br>, which then get turned back into
    * newlines by purple_markup_strip_html (which replaces "\n" with " ")...
    */

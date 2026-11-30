@@ -55,6 +55,8 @@ telepathy_haze_SOURCES = main.c \
                          notify.h \
                          protocol.c \
                          protocol.h \
+                         received-media.c \
+                         received-media.h \
                          request.c \
                          request.h \
                          $(haze_media_sources)
@@ -62,7 +64,9 @@ telepathy_haze_SOURCES = main.c \
 # Pure helpers without GObject or Telepathy dependencies, shared with the
 # unit tests in tests/.
 noinst_LTLIBRARIES = libhaze-pure.la
-libhaze_pure_la_SOURCES = message-body.c \
+libhaze_pure_la_SOURCES = media-note.c \
+                          media-note.h \
+                          message-body.c \
                           message-body.h \
                           message-route.c \
                           message-route.h \
