@@ -150,15 +150,31 @@ haze_ui_init (void)
     purple_privacy_set_ui_ops (haze_get_privacy_ui_ops ());
 }
 
+/* Plugins tell UIs apart by name; tdlib-purple leaves read receipts to
+ * telepathy-haze's "mark-read" (see read-service.c). */
+static GHashTable *
+haze_get_ui_info (void)
+{
+    static GHashTable *info = NULL;
+
+    if (info == NULL)
+      {
+        info = g_hash_table_new (g_str_hash, g_str_equal);
+        g_hash_table_insert (info, "name", "telepathy-haze");
+        g_hash_table_insert (info, "version", PACKAGE_VERSION);
+      }
+    return info;
+}
+
 static PurpleCoreUiOps haze_core_uiops = 
 {
     NULL,
     haze_debug_init,
     haze_ui_init,
     NULL,
+    haze_get_ui_info,
 
     /* padding */
-    NULL,
     NULL,
     NULL,
     NULL

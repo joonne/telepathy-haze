@@ -59,6 +59,8 @@ telepathy_haze_SOURCES = main.c \
                          received-media.h \
                          share-service.c \
                          share-service.h \
+                         read-service.c \
+                         read-service.h \
                          request.c \
                          request.h \
                          $(haze_media_sources)

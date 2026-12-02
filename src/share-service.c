@@ -17,6 +17,7 @@
 #include "config.h"
 
 #include "share-service.h"
+#include "read-service.h"
 
 #include <string.h>
 #include <unistd.h>
@@ -396,6 +397,7 @@ bus_acquired (GDBusConnection *connection, const gchar *name, gpointer data)
   g_dbus_connection_register_object (connection, SHARE_PATH, info->interfaces[0],
       &share_vtable, NULL, NULL, NULL);
   g_dbus_node_info_unref (info);
+  haze_read_service_start (connection);
 }
 
 /* How long an uploaded document's copy stays: tdlib-purple ends the

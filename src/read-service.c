@@ -1,0 +1,116 @@
+/*
+ * read-service.c — tell the protocol when the user read a conversation
+ * Copyright © 2026 Jonne Pihlanen
+ *
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ */
+
+#include "config.h"
+
+#include "read-service.h"
+
+#include <libpurple/account.h>
+#include <libpurple/plugin.h>
+#include <libpurple/prpl.h>
+#include <libpurple/signals.h>
+
+#include <telepathy-glib/telepathy-glib.h>
+
+#include "connection.h"
+#include "debug.h"
+
+#define HISTORY_PATH "/io/github/sailfish_telepathy/History"
+#define HISTORY_INTERFACE "io.github.sailfish_telepathy.History"
+#define ACCOUNT_MANAGER "org.freedesktop.Telepathy.AccountManager"
+#define ACCOUNT_INTERFACE "org.freedesktop.Telepathy.Account"
+
+/* The account whose Haze connection has this object path. */
+static PurpleAccount *
+account_with_connection (const gchar *connection_path)
+{
+  for (GList *l = purple_accounts_get_all (); l != NULL; l = l->next)
+    {
+      PurpleAccount *account = l->data;
+      HazeConnection *conn = ACCOUNT_GET_HAZE_CONNECTION (account);
+
+      if (conn != NULL && purple_account_is_connected (account)
+          && g_strcmp0 (tp_base_connection_get_object_path (
+              TP_BASE_CONNECTION (conn)), connection_path) == 0)
+        return account;
+    }
+  return NULL;
+}
+
+static void
+connection_found (GObject *source, GAsyncResult *result, gpointer data)
+{
+  gchar *token = data;
+  GVariant *reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source),
+      result, NULL);
+
+  if (reply != NULL)
+    {
+      GVariant *value = NULL;
+      PurpleAccount *account;
+
+      g_variant_get (reply, "(v)", &value);
+      account = g_variant_is_of_type (value, G_VARIANT_TYPE_OBJECT_PATH)
+          ? account_with_connection (g_variant_get_string (value, NULL))
+          : NULL;
+      if (account != NULL)
+        {
+          PurplePlugin *prpl = purple_find_prpl (
+              purple_account_get_protocol_id (account));
+
+          DEBUG ("conversation read on %s", purple_account_get_protocol_id (account));
+          if (prpl != NULL)
+            purple_signal_emit (prpl, "mark-read", account, token);
+        }
+      g_variant_unref (value);
+      g_variant_unref (reply);
+    }
+  g_free (token);
+}
+
+/* The announcement names the account by its Mission Control path; Mission
+ * Control knows which connection that account has. */
+static void
+conversation_read (GDBusConnection *connection, const gchar *sender,
+    const gchar *path, const gchar *interface, const gchar *signal,
+    GVariant *parameters, gpointer data)
+{
+  const gchar *account_path = NULL;
+  const gchar *remote_uid = NULL;
+  const gchar *token = NULL;
+
+  (void) sender;
+  (void) path;
+  (void) interface;
+  (void) signal;
+  (void) data;
+  if (!g_variant_is_of_type (parameters, G_VARIANT_TYPE ("(sss)")))
+    return;
+  g_variant_get (parameters, "(&s&s&s)", &account_path, &remote_uid, &token);
+  (void) remote_uid;
+  if (!g_str_has_prefix (account_path, TP_ACCOUNT_OBJECT_PATH_BASE "haze/")
+      || !g_variant_is_object_path (account_path))
+    return;
+
+  g_dbus_connection_call (connection, ACCOUNT_MANAGER, account_path,
+      "org.freedesktop.DBus.Properties", "Get",
+      g_variant_new ("(ss)", ACCOUNT_INTERFACE, "Connection"),
+      G_VARIANT_TYPE ("(v)"), G_DBUS_CALL_FLAGS_NONE, -1, NULL,
+      connection_found, g_strdup (token));
+}
+
+void
+haze_read_service_start (GDBusConnection *connection)
+{
+  g_dbus_connection_signal_subscribe (connection, NULL, HISTORY_INTERFACE,
+      "ConversationRead", HISTORY_PATH, NULL, G_DBUS_SIGNAL_FLAGS_NONE,
+      conversation_read, NULL, NULL);
+}
