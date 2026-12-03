@@ -14,10 +14,12 @@
 
 #include <gio/gio.h>
 
-/* Listens on the bus for commhistoryd's
- * io.github.sailfish_telepathy.History.ConversationRead(localUid, remoteUid,
- * token) and emits the protocol plugin's "mark-read" signal (tdlib-purple)
- * for the account, so that the sender sees the chat read. */
+/* Read state between Messages and the protocol, both ways:
+ * - commhistoryd's io.github.sailfish_telepathy.History.ConversationRead
+ *   (localUid, remoteUid, token) becomes the protocol plugin's "mark-read"
+ *   signal (tdlib-purple), so that the sender sees the chat read;
+ * - the plugin's "message-read" (account, who, token) for a message we sent
+ *   becomes a Read delivery report, so that Messages shows it read. */
 void haze_read_service_start (GDBusConnection *connection);
 
 #endif

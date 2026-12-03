@@ -84,3 +84,9 @@ haze_message_has_sent_time (guint flags,
   return mtime > 0
       && (has_flag (flags, PURPLE_MESSAGE_DELAYED) || mtime != now);
 }
+
+gchar *
+haze_outgoing_token (gint64 now, guint serial)
+{
+  return g_strdup_printf ("haze-%" G_GINT64_FORMAT "-%u", now, serial);
+}

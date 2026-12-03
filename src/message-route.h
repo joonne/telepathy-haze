@@ -27,6 +27,11 @@ HazeMessageRoute haze_message_route (guint flags);
 
 gboolean haze_message_has_sent_time (guint flags, time_t mtime, time_t now);
 
+/* The token for a message we send: unique per send, given back by the
+ * protocol when the peer has read the message (tdlib-purple's
+ * "message-read"). now is in microseconds; free with g_free (). */
+gchar *haze_outgoing_token (gint64 now, guint serial);
+
 gboolean haze_message_route_is_silent (HazeMessageRoute route);
 
 guint haze_message_route_sender (HazeMessageRoute route, guint self_handle,

@@ -135,6 +135,20 @@ test_own_chat_message_stays_own (void)
       ==, HAZE_MESSAGE_ROUTE_LOCAL_ECHO);
 }
 
+/* Each message we send gets a token of its own, which the protocol gives
+ * back when the peer has read it. */
+static void
+test_outgoing_token_is_unique_per_send (void)
+{
+  gchar *first = haze_outgoing_token (1700000000123456, 1);
+  gchar *second = haze_outgoing_token (1700000000123456, 2);
+
+  g_assert_cmpstr (first, ==, "haze-1700000000123456-1");
+  g_assert_cmpstr (second, !=, first);
+  g_free (first);
+  g_free (second);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -190,6 +204,9 @@ main (int argc, char **argv)
 
   g_test_add_func ("/message-route/silent/received",
       test_received_is_not_silent);
+
+  g_test_add_func ("/message-route/outgoing-token",
+      test_outgoing_token_is_unique_per_send);
 
   return g_test_run ();
 }

@@ -34,6 +34,9 @@
 #include "message-route.h"
 #include "privacy.h"
 
+#include <libpurple/prpl.h>
+#include <libpurple/signals.h>
+
 /* properties */
 enum
 {
@@ -426,14 +429,26 @@ haze_im_channel_send (GObject *obj,
    */
   reapostrophised = purple_strreplace (line_broken, "&apos;", "'");
 
-  purple_conv_im_send_with_flags (PURPLE_CONV_IM (self->priv->conv),
-      reapostrophised, flags);
+  /* The protocol learns the message's token right before sending it, and
+   * gives it back as "message-read" once the peer has read it. */
+  {
+    static guint serial = 0;
+    PurpleAccount *account = purple_conversation_get_account (self->priv->conv);
+    PurplePlugin *prpl = purple_find_prpl (purple_account_get_protocol_id (account));
+    gchar *token = haze_outgoing_token (g_get_real_time (), ++serial);
 
-  g_free (reapostrophised);
-  g_free (line_broken);
-  g_free (escaped);
+    if (prpl != NULL)
+      purple_signal_emit (prpl, "outgoing-token", account, token);
+    purple_conv_im_send_with_flags (PURPLE_CONV_IM (self->priv->conv),
+        reapostrophised, flags);
 
-  tp_message_mixin_sent (obj, message, 0, "", NULL);
+    g_free (reapostrophised);
+    g_free (line_broken);
+    g_free (escaped);
+
+    tp_message_mixin_sent (obj, message, 0, token, NULL);
+    g_free (token);
+  }
   return;
 
 err:
@@ -796,6 +811,22 @@ _make_message (HazeIMChannel *self,
   tp_message_set_string (message, 1, "content", text_plain);
 
   return message;
+}
+
+/* The peer read the message we sent with this token: commhistoryd marks it
+ * read, which Messages shows as a tick. */
+void
+haze_im_channel_report_read (HazeIMChannel *self, const gchar *token)
+{
+  TpBaseConnection *base_conn = (TpBaseConnection *) self->priv->conn;
+  TpMessage *report = tp_cm_message_new (base_conn, 1);
+
+  tp_cm_message_set_sender (report, self->priv->handle);
+  tp_message_set_uint32 (report, 0, "message-type",
+      TP_CHANNEL_TEXT_MESSAGE_TYPE_DELIVERY_REPORT);
+  tp_message_set_uint32 (report, 0, "delivery-status", TP_DELIVERY_STATUS_READ);
+  tp_message_set_string (report, 0, "delivery-token", token);
+  tp_message_mixin_take_received (G_OBJECT (self), report);
 }
 
 static TpMessage *

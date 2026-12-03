@@ -22,6 +22,8 @@
 
 #include "connection.h"
 #include "debug.h"
+#include "im-channel.h"
+#include "im-channel-factory.h"
 
 #define HISTORY_PATH "/io/github/sailfish_telepathy/History"
 #define HISTORY_INTERFACE "io.github.sailfish_telepathy.History"
@@ -107,9 +109,32 @@ conversation_read (GDBusConnection *connection, const gchar *sender,
       connection_found, g_strdup (token));
 }
 
+/* tdlib-purple: the peer read the message we sent with this token. */
+static void
+message_read (PurpleAccount *account, const char *who, const char *token,
+    gpointer data)
+{
+  HazeConnection *conn = ACCOUNT_GET_HAZE_CONNECTION (account);
+  HazeIMChannel *channel;
+
+  (void) data;
+  if (conn == NULL || who == NULL || token == NULL)
+    return;
+  channel = haze_im_channel_factory_ensure (conn->im_factory, who);
+  if (channel != NULL)
+    haze_im_channel_report_read (channel, token);
+}
+
 void
 haze_read_service_start (GDBusConnection *connection)
 {
+  static int handle;
+
+  /* Protocols without the signal ignore the connection. */
+  for (GList *l = purple_plugins_get_protocols (); l != NULL; l = l->next)
+    purple_signal_connect (l->data, "message-read", &handle,
+        PURPLE_CALLBACK (message_read), NULL);
+
   g_dbus_connection_signal_subscribe (connection, NULL, HISTORY_INTERFACE,
       "ConversationRead", HISTORY_PATH, NULL, G_DBUS_SIGNAL_FLAGS_NONE,
       conversation_read, NULL, NULL);
