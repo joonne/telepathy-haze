@@ -46,4 +46,17 @@ gchar *haze_share_text (const gchar *caption, const GPtrArray *files);
 
 G_END_DECLS
 
+/* A group chat of the account, as the account page lists it: the room, which
+ * names it to Haze and commhistory, and its title. */
+typedef struct {
+  gchar *room;
+  gchar *title;
+} HazeGroup;
+
+HazeGroup *haze_group_new (const gchar *room, const gchar *title);
+void haze_group_free (gpointer group);
+
+/* By title, ignoring case; an untitled group by its room. */
+void haze_groups_sort (GPtrArray *groups);
+
 #endif

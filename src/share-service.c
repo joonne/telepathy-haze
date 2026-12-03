@@ -32,6 +32,7 @@
 #include <libpurple/conversation.h>
 #include <libpurple/ft.h>
 #include <libpurple/imgstore.h>
+#include <libpurple/prpl.h>
 #include <libpurple/server.h>
 
 #include <telepathy-glib/telepathy-glib.h>
@@ -61,6 +62,10 @@ static const gchar share_xml[] =
   "      <arg type='s' name='caption' direction='in'/>"
   "      <arg type='i' name='eventId' direction='in'/>"
   "      <arg type='b' name='sent' direction='out'/>"
+  "    </method>"
+  "    <method name='ListGroups'>"
+  "      <arg type='s' name='account' direction='in'/>"
+  "      <arg type='a(ss)' name='groups' direction='out'/>"
   "    </method>"
   "  </interface>"
   "</node>";
@@ -357,6 +362,48 @@ out:
   return shared;
 }
 
+/* The account's group chats, which the prpl keeps in the buddy list: each
+ * room as Haze and commhistory name it, and its title, sorted by title. */
+static GVariant *
+list_groups (const gchar *account_name)
+{
+  PurpleAccount *account = find_account (account_name);
+  GPtrArray *groups = g_ptr_array_new_with_free_func (haze_group_free);
+  GVariantBuilder builder;
+
+  if (account != NULL)
+    {
+      PurplePlugin *prpl = purple_find_prpl (purple_account_get_protocol_id (account));
+      PurplePluginProtocolInfo *info = prpl != NULL ? PURPLE_PLUGIN_PROTOCOL_INFO (prpl) : NULL;
+
+      for (PurpleBlistNode *node = purple_blist_get_root (); node != NULL;
+           node = purple_blist_node_next (node, FALSE))
+        {
+          PurpleChat *chat = (PurpleChat *) node;
+          gchar *room;
+
+          if (!PURPLE_BLIST_NODE_IS_CHAT (node) || purple_chat_get_account (chat) != account
+              || info == NULL || info->get_chat_name == NULL)
+            continue;
+          room = info->get_chat_name (purple_chat_get_components (chat));
+          if (room != NULL)
+            g_ptr_array_add (groups, haze_group_new (room, purple_chat_get_name (chat)));
+          g_free (room);
+        }
+    }
+  haze_groups_sort (groups);
+
+  g_variant_builder_init (&builder, G_VARIANT_TYPE ("a(ss)"));
+  for (guint i = 0; i < groups->len; i++)
+    {
+      const HazeGroup *group = groups->pdata[i];
+
+      g_variant_builder_add (&builder, "(ss)", group->room, group->title);
+    }
+  g_ptr_array_unref (groups);
+  return g_variant_new ("(a(ss))", &builder);
+}
+
 static void
 method_call (GDBusConnection *connection, const gchar *sender, const gchar *path,
     const gchar *interface, const gchar *method, GVariant *parameters,
@@ -375,8 +422,13 @@ method_call (GDBusConnection *connection, const gchar *sender, const gchar *path
   (void) sender;
   (void) path;
   (void) interface;
-  (void) method;
   (void) data;
+  if (g_strcmp0 (method, "ListGroups") == 0)
+    {
+      g_variant_get (parameters, "(&s)", &account);
+      g_dbus_method_invocation_return_value (invocation, list_groups (account));
+      return;
+    }
   g_variant_get (parameters, "(&s&s@a{sv}&si)", &account, &chat, &configuration, &caption,
       &event_id);
   sent = share_files (account, chat, configuration, caption, event_id, fds);

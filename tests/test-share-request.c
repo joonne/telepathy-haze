@@ -153,6 +153,23 @@ test_the_history_tells_the_caption_and_each_file (void)
   g_variant_unref (shared);
 }
 
+/* The account page lists the groups by title, as Signal's does. */
+static void
+test_groups_are_sorted_by_title (void)
+{
+  GPtrArray *groups = g_ptr_array_new_with_free_func (haze_group_free);
+
+  g_ptr_array_add (groups, haze_group_new ("chat3", "neighbours"));
+  g_ptr_array_add (groups, haze_group_new ("chat1", "Book club"));
+  g_ptr_array_add (groups, haze_group_new ("chat2", ""));
+  haze_groups_sort (groups);
+
+  g_assert_cmpstr (((HazeGroup *) groups->pdata[0])->room, ==, "chat1");
+  g_assert_cmpstr (((HazeGroup *) groups->pdata[1])->room, ==, "chat2");
+  g_assert_cmpstr (((HazeGroup *) groups->pdata[2])->room, ==, "chat3");
+  g_ptr_array_unref (groups);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -167,6 +184,7 @@ main (int argc, char **argv)
   g_test_add_func ("/share-request/caption-alone", test_a_caption_alone_is_a_text_message);
   g_test_add_func ("/share-request/nothing", test_nothing_to_say_is_no_message);
   g_test_add_func ("/share-request/text", test_the_history_tells_the_caption_and_each_file);
+  g_test_add_func ("/share-request/groups-sorted", test_groups_are_sorted_by_title);
 
   return g_test_run ();
 }

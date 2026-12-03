@@ -170,3 +170,49 @@ haze_share_text (const gchar *caption, const GPtrArray *files)
     }
   return g_string_free (text, FALSE);
 }
+
+HazeGroup *
+haze_group_new (const gchar *room, const gchar *title)
+{
+  HazeGroup *group = g_new0 (HazeGroup, 1);
+
+  group->room = g_strdup (room);
+  group->title = g_strdup (title != NULL ? title : "");
+  return group;
+}
+
+void
+haze_group_free (gpointer data)
+{
+  HazeGroup *group = data;
+
+  g_free (group->room);
+  g_free (group->title);
+  g_free (group);
+}
+
+static const gchar *
+group_label (const HazeGroup *group)
+{
+  return group->title[0] != '\0' ? group->title : group->room;
+}
+
+static gint
+compare_groups (gconstpointer a, gconstpointer b)
+{
+  const HazeGroup *first = *(HazeGroup * const *) a;
+  const HazeGroup *second = *(HazeGroup * const *) b;
+  gchar *one = g_utf8_casefold (group_label (first), -1);
+  gchar *other = g_utf8_casefold (group_label (second), -1);
+  gint order = g_utf8_collate (one, other);
+
+  g_free (one);
+  g_free (other);
+  return order;
+}
+
+void
+haze_groups_sort (GPtrArray *groups)
+{
+  g_ptr_array_sort (groups, compare_groups);
+}
