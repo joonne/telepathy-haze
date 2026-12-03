@@ -416,8 +416,11 @@ static void
 haze_mu_write_chat (PurpleConversation *conv, const char *who,
     const char *xhtml_message, PurpleMessageFlags flags, time_t mtime)
 {
-    haze_mu_channel_receive (haze_mu_get_chanel(conv), who, xhtml_message,
-                             flags, mtime);
+    PurpleAccount *account = purple_conversation_get_account (conv);
+
+    haze_mu_channel_receive (haze_mu_get_chanel(conv),
+                             ACCOUNT_GET_HAZE_CONNECTION (account)->message_token,
+                             who, xhtml_message, flags, mtime);
 }
 
 static void

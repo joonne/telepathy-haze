@@ -22,7 +22,11 @@
  *   becomes a Read delivery report, so that Messages shows it read;
  * - the plugin's "chat-read" (account, token), also for chats read on another
  *   device, becomes ReadElsewhere(token) on the bus, which commhistoryd
- *   marks read. */
+ *   marks read;
+ * - the plugin's edits ("im-message-edited", "chat-message-edited") become
+ *   silent messages superseding the original, which commhistoryd edits in
+ *   place, and "message-deleted" becomes MessageDeleted(token) on the bus,
+ *   which commhistoryd removes. */
 void haze_read_service_start (GDBusConnection *connection);
 
 #endif

@@ -24,6 +24,8 @@
 #include "debug.h"
 #include "im-channel.h"
 #include "im-channel-factory.h"
+#include "mu-channel.h"
+#include "mu-channel-manager.h"
 
 #define HISTORY_PATH "/io/github/sailfish_telepathy/History"
 #define HISTORY_INTERFACE "io.github.sailfish_telepathy.History"
@@ -125,6 +127,37 @@ message_read (PurpleAccount *account, const char *who, const char *token,
     haze_im_channel_report_read (channel, token);
 }
 
+/* tdlib-purple: a message was edited; replace the one shown with this token. */
+static void
+im_message_edited (PurpleAccount *account, const char *who, const char *token,
+    const char *text, gpointer data)
+{
+  HazeConnection *conn = ACCOUNT_GET_HAZE_CONNECTION (account);
+  HazeIMChannel *channel;
+
+  (void) data;
+  if (conn == NULL || who == NULL || token == NULL || text == NULL)
+    return;
+  channel = haze_im_channel_factory_ensure (conn->im_factory, who);
+  if (channel != NULL)
+    haze_im_channel_receive_edit (channel, token, text);
+}
+
+static void
+chat_message_edited (PurpleAccount *account, const char *room,
+    const char *sender, const char *token, const char *text, gpointer data)
+{
+  HazeConnection *conn = ACCOUNT_GET_HAZE_CONNECTION (account);
+  HazeMUChannel *channel;
+
+  (void) data;
+  if (conn == NULL || room == NULL || token == NULL || text == NULL)
+    return;
+  channel = haze_mu_channel_manager_ensure (conn->muc_manager, room);
+  if (channel != NULL)
+    haze_mu_channel_receive_edit (channel, sender, token, text);
+}
+
 static GDBusConnection *bus = NULL;
 
 /* tdlib-purple: the chat was read up to the message with this token, here or
@@ -138,6 +171,20 @@ chat_read (PurpleAccount *account, const char *token, gpointer data)
     return;
   g_dbus_connection_emit_signal (bus, NULL, "/io/github/sailfish_telepathy/Haze",
       "io.github.sailfish_telepathy.Haze.Read", "ReadElsewhere",
+      g_variant_new ("(s)", token), NULL);
+}
+
+/* tdlib-purple: a message was deleted for everyone. commhistoryd removes it
+ * from the history. */
+static void
+message_deleted (PurpleAccount *account, const char *token, gpointer data)
+{
+  (void) account;
+  (void) data;
+  if (bus == NULL || token == NULL)
+    return;
+  g_dbus_connection_emit_signal (bus, NULL, "/io/github/sailfish_telepathy/Haze",
+      "io.github.sailfish_telepathy.Haze.History", "MessageDeleted",
       g_variant_new ("(s)", token), NULL);
 }
 
@@ -155,6 +202,12 @@ haze_read_service_start (GDBusConnection *connection)
           PURPLE_CALLBACK (message_read), NULL);
       purple_signal_connect (l->data, "chat-read", &handle,
           PURPLE_CALLBACK (chat_read), NULL);
+      purple_signal_connect (l->data, "im-message-edited", &handle,
+          PURPLE_CALLBACK (im_message_edited), NULL);
+      purple_signal_connect (l->data, "chat-message-edited", &handle,
+          PURPLE_CALLBACK (chat_message_edited), NULL);
+      purple_signal_connect (l->data, "message-deleted", &handle,
+          PURPLE_CALLBACK (message_deleted), NULL);
     }
 
   g_dbus_connection_signal_subscribe (connection, NULL, HISTORY_INTERFACE,

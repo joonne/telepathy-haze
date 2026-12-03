@@ -76,8 +76,11 @@ PurpleConversation *haze_mu_channel_get_conversation (HazeMUChannel *self);
 
 void haze_mu_channel_title_changed (HazeMUChannel *self);
 
-void haze_mu_channel_receive (HazeMUChannel *self, const char *who,
-    const char *xhtml_message, PurpleMessageFlags flags, time_t mtime);
+void haze_mu_channel_receive (HazeMUChannel *self, const char *token,
+    const char *who, const char *xhtml_message, PurpleMessageFlags flags,
+    time_t mtime);
+void haze_mu_channel_receive_edit (HazeMUChannel *self, const char *sender,
+    const char *token, const char *text);
 
 void haze_mu_channel_add_users (HazeMUChannel *self, GList *cbuddies,
     gboolean new_arrivals);

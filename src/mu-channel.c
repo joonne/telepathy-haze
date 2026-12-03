@@ -893,8 +893,8 @@ haze_mu_channel_get_conversation (HazeMUChannel *self)
 }
 
 static TpMessage *
-_make_message (HazeMUChannel *self, char *text_plain, PurpleMessageFlags flags,
-    time_t mtime)
+_make_message (HazeMUChannel *self, const char *token, char *text_plain,
+    PurpleMessageFlags flags, time_t mtime)
 {
     TpBaseConnection *base_conn = (TpBaseConnection *) self->priv->conn;
     TpMessage *message = tp_cm_message_new (base_conn, 2);
@@ -915,6 +915,10 @@ _make_message (HazeMUChannel *self, char *text_plain, PurpleMessageFlags flags,
         tp_message_set_int64 (message, 0, "message-sent", mtime);
 
     tp_message_set_int64 (message, 0, "message-received", now);
+
+    /* As for private chats: the prpl's token for the message shown */
+    if (token != NULL)
+        tp_message_set_string (message, 0, "message-token", token);
 
     /* Body */
     tp_message_set_string (message, 1, "content-type", "text/plain");
@@ -948,8 +952,9 @@ _make_delivery_report (HazeMUChannel *self, char *text_plain)
 }
 
 void
-haze_mu_channel_receive (HazeMUChannel *self, const char *who,
-    const char *xhtml_message, PurpleMessageFlags flags, time_t mtime)
+haze_mu_channel_receive (HazeMUChannel *self, const char *token,
+    const char *who, const char *xhtml_message, PurpleMessageFlags flags,
+    time_t mtime)
 {
     HazeMUChannelPrivate *priv = self->priv;
     TpBaseConnection *conn = (TpBaseConnection *) (priv->conn);
@@ -973,7 +978,7 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *who,
     case HAZE_MESSAGE_ROUTE_RECEIVED:
     case HAZE_MESSAGE_ROUTE_REMOTE_SENT:
     {
-        TpMessage *message = _make_message (self, text_plain, flags, mtime);
+        TpMessage *message = _make_message (self, token, text_plain, flags, mtime);
 
         tp_cm_message_set_sender (message, haze_message_route_sender (route,
             tp_base_connection_get_self_handle (conn), handle));
@@ -1067,4 +1072,30 @@ haze_mu_channel_title_changed (HazeMUChannel *self)
 
     tp_dbus_properties_mixin_emit_properties_changed (G_OBJECT (self),
         TP_IFACE_CHANNEL_INTERFACE_ROOM_CONFIG, changed);
+}
+
+/* An edited message: commhistoryd replaces the one with this token in place,
+ * as the message is silent. */
+void
+haze_mu_channel_receive_edit (HazeMUChannel *self, const char *sender,
+    const char *token, const char *text)
+{
+    TpBaseConnection *conn = (TpBaseConnection *) self->priv->conn;
+    TpHandleRepoIface *contact_handles =
+        tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
+    TpHandle handle = (sender != NULL && sender[0] != '\0')
+        ? tp_handle_ensure (contact_handles, sender, NULL, NULL) : 0;
+    TpMessage *message = tp_cm_message_new (conn, 2);
+
+    tp_cm_message_set_sender (message,
+        handle != 0 ? handle : tp_base_connection_get_self_handle (conn));
+    tp_message_set_uint32 (message, 0, "message-type",
+        TP_CHANNEL_TEXT_MESSAGE_TYPE_NORMAL);
+    tp_message_set_string (message, 0, "supersedes", token);
+    tp_message_set_string (message, 0, "message-token", token);
+    tp_message_set_boolean (message, 0, "silent", TRUE);
+    tp_message_set_int64 (message, 0, "message-received", time (NULL));
+    tp_message_set_string (message, 1, "content-type", "text/plain");
+    tp_message_set_string (message, 1, "content", text);
+    tp_message_mixin_take_received ((GObject *) self, message);
 }

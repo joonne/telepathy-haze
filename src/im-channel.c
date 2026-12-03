@@ -813,6 +813,27 @@ _make_message (HazeIMChannel *self,
   return message;
 }
 
+/* An edited message: commhistoryd replaces the one with this token in place,
+ * as the message is silent. */
+void
+haze_im_channel_receive_edit (HazeIMChannel *self, const gchar *token,
+    const gchar *text)
+{
+  TpBaseConnection *base_conn = (TpBaseConnection *) self->priv->conn;
+  TpMessage *message = tp_cm_message_new (base_conn, 2);
+
+  tp_cm_message_set_sender (message, self->priv->handle);
+  tp_message_set_uint32 (message, 0, "message-type",
+      TP_CHANNEL_TEXT_MESSAGE_TYPE_NORMAL);
+  tp_message_set_string (message, 0, "supersedes", token);
+  tp_message_set_string (message, 0, "message-token", token);
+  tp_message_set_boolean (message, 0, "silent", TRUE);
+  tp_message_set_int64 (message, 0, "message-received", time (NULL));
+  tp_message_set_string (message, 1, "content-type", "text/plain");
+  tp_message_set_string (message, 1, "content", text);
+  tp_message_mixin_take_received (G_OBJECT (self), message);
+}
+
 /* The peer read the message we sent with this token: commhistoryd marks it
  * read, which Messages shows as a tick. */
 void
