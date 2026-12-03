@@ -125,15 +125,37 @@ message_read (PurpleAccount *account, const char *who, const char *token,
     haze_im_channel_report_read (channel, token);
 }
 
+static GDBusConnection *bus = NULL;
+
+/* tdlib-purple: the chat was read up to the message with this token, here or
+ * on another device. commhistoryd marks it read in the history. */
+static void
+chat_read (PurpleAccount *account, const char *token, gpointer data)
+{
+  (void) account;
+  (void) data;
+  if (bus == NULL || token == NULL)
+    return;
+  g_dbus_connection_emit_signal (bus, NULL, "/io/github/sailfish_telepathy/Haze",
+      "io.github.sailfish_telepathy.Haze.Read", "ReadElsewhere",
+      g_variant_new ("(s)", token), NULL);
+}
+
 void
 haze_read_service_start (GDBusConnection *connection)
 {
   static int handle;
 
+  bus = g_object_ref (connection);
+
   /* Protocols without the signal ignore the connection. */
   for (GList *l = purple_plugins_get_protocols (); l != NULL; l = l->next)
-    purple_signal_connect (l->data, "message-read", &handle,
-        PURPLE_CALLBACK (message_read), NULL);
+    {
+      purple_signal_connect (l->data, "message-read", &handle,
+          PURPLE_CALLBACK (message_read), NULL);
+      purple_signal_connect (l->data, "chat-read", &handle,
+          PURPLE_CALLBACK (chat_read), NULL);
+    }
 
   g_dbus_connection_signal_subscribe (connection, NULL, HISTORY_INTERFACE,
       "ConversationRead", HISTORY_PATH, NULL, G_DBUS_SIGNAL_FLAGS_NONE,

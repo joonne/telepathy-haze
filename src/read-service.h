@@ -19,7 +19,10 @@
  *   (localUid, remoteUid, token) becomes the protocol plugin's "mark-read"
  *   signal (tdlib-purple), so that the sender sees the chat read;
  * - the plugin's "message-read" (account, who, token) for a message we sent
- *   becomes a Read delivery report, so that Messages shows it read. */
+ *   becomes a Read delivery report, so that Messages shows it read;
+ * - the plugin's "chat-read" (account, token), also for chats read on another
+ *   device, becomes ReadElsewhere(token) on the bus, which commhistoryd
+ *   marks read. */
 void haze_read_service_start (GDBusConnection *connection);
 
 #endif
