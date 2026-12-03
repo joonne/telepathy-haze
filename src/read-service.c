@@ -129,8 +129,8 @@ message_read (PurpleAccount *account, const char *who, const char *token,
 
 /* tdlib-purple: a message was edited; replace the one shown with this token. */
 static void
-im_message_edited (PurpleAccount *account, const char *who, const char *token,
-    const char *text, gpointer data)
+im_message_edited (PurpleAccount *account, const char *who, const char *sender,
+    const char *token, const char *text, gpointer data)
 {
   HazeConnection *conn = ACCOUNT_GET_HAZE_CONNECTION (account);
   HazeIMChannel *channel;
@@ -140,7 +140,8 @@ im_message_edited (PurpleAccount *account, const char *who, const char *token,
     return;
   channel = haze_im_channel_factory_ensure (conn->im_factory, who);
   if (channel != NULL)
-    haze_im_channel_receive_edit (channel, token, text);
+    haze_im_channel_receive_edit (channel, sender == NULL || sender[0] == '\0',
+        token, text);
 }
 
 static void
