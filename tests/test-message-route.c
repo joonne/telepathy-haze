@@ -135,6 +135,25 @@ test_own_chat_message_stays_own (void)
       ==, HAZE_MESSAGE_ROUTE_LOCAL_ECHO);
 }
 
+static void
+test_group_notice_is_routed_as_notice (void)
+{
+  /* purple_conv_chat_write adds RECV to tdlib-purple's notices in groups */
+  g_assert_cmpint (
+      haze_message_route (
+          (guint) PURPLE_MESSAGE_SYSTEM | (guint) PURPLE_MESSAGE_RECV),
+      ==, HAZE_MESSAGE_ROUTE_NOTICE);
+}
+
+static void
+test_group_error_is_routed_as_delivery_error (void)
+{
+  g_assert_cmpint (
+      haze_message_route (
+          (guint) PURPLE_MESSAGE_ERROR | (guint) PURPLE_MESSAGE_RECV),
+      ==, HAZE_MESSAGE_ROUTE_DELIVERY_ERROR);
+}
+
 /* Each message we send gets a token of its own, which the protocol gives
  * back when the peer has read it. */
 static void
@@ -156,6 +175,12 @@ main (int argc, char **argv)
 
   g_test_add_func ("/message-route/own-chat-message",
       test_own_chat_message_stays_own);
+
+  g_test_add_func ("/message-route/group-notice",
+      test_group_notice_is_routed_as_notice);
+
+  g_test_add_func ("/message-route/group-error",
+      test_group_error_is_routed_as_delivery_error);
 
   g_test_add_func ("/message-route/remote-sent",
       test_remote_sent_is_routed_as_own_message);

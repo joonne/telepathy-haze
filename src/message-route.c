@@ -30,18 +30,14 @@ is_prpl_notice (guint flags)
 HazeMessageRoute
 haze_message_route (guint flags)
 {
-  /* SEND first: purple_conv_chat_write adds RECV to a prpl's own message
-   * when the writer is not the chat nick */
+  /* RECV last: purple_conv_chat_write adds it to whatever a prpl writes in
+   * a chat when the writer is not the chat nick, own messages, errors and
+   * notices included */
   if (has_flag (flags, PURPLE_MESSAGE_SEND))
     {
       return has_flag (flags, PURPLE_MESSAGE_REMOTE_SEND)
           ? HAZE_MESSAGE_ROUTE_REMOTE_SENT
           : HAZE_MESSAGE_ROUTE_LOCAL_ECHO;
-    }
-
-  if (has_flag (flags, PURPLE_MESSAGE_RECV))
-    {
-      return HAZE_MESSAGE_ROUTE_RECEIVED;
     }
 
   if (has_flag (flags, PURPLE_MESSAGE_ERROR))
@@ -52,6 +48,11 @@ haze_message_route (guint flags)
   if (is_prpl_notice (flags))
     {
       return HAZE_MESSAGE_ROUTE_NOTICE;
+    }
+
+  if (has_flag (flags, PURPLE_MESSAGE_RECV))
+    {
+      return HAZE_MESSAGE_ROUTE_RECEIVED;
     }
 
   return HAZE_MESSAGE_ROUTE_IGNORED;

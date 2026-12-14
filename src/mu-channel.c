@@ -893,8 +893,8 @@ haze_mu_channel_get_conversation (HazeMUChannel *self)
 }
 
 static TpMessage *
-_make_message (HazeMUChannel *self, const char *token, char *text_plain,
-    PurpleMessageFlags flags, time_t mtime)
+_make_message (HazeMUChannel *self, HazeMessageRoute route, const char *token,
+    char *text_plain, PurpleMessageFlags flags, time_t mtime)
 {
     TpBaseConnection *base_conn = (TpBaseConnection *) self->priv->conn;
     TpMessage *message = tp_cm_message_new (base_conn, 2);
@@ -910,6 +910,10 @@ _make_message (HazeMUChannel *self, const char *token, char *text_plain,
 
     if (flags & PURPLE_MESSAGE_DELAYED)
         tp_message_set_boolean (message, 0, "scrollback", TRUE);
+
+    /* As in HazeIMChannel: notices are stored without a notification */
+    if (haze_message_route_is_silent (route))
+        tp_message_set_boolean (message, 0, "silent", TRUE);
 
     if (mtime)
         tp_message_set_int64 (message, 0, "message-sent", mtime);
@@ -977,8 +981,10 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
      * from the self handle, not scrollback, which commhistoryd never stores */
     case HAZE_MESSAGE_ROUTE_RECEIVED:
     case HAZE_MESSAGE_ROUTE_REMOTE_SENT:
+    case HAZE_MESSAGE_ROUTE_NOTICE:
     {
-        TpMessage *message = _make_message (self, token, text_plain, flags, mtime);
+        TpMessage *message = _make_message (self, route, token, text_plain,
+            flags, mtime);
 
         tp_cm_message_set_sender (message, haze_message_route_sender (route,
             tp_base_connection_get_self_handle (conn), handle));
@@ -992,7 +998,6 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
         tp_message_mixin_take_received ((GObject *) self,
             _make_delivery_report (self, text_plain));
         break;
-    case HAZE_MESSAGE_ROUTE_NOTICE:
     case HAZE_MESSAGE_ROUTE_IGNORED:
     default:
     {
