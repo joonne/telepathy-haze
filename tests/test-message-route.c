@@ -154,6 +154,23 @@ test_group_error_is_routed_as_delivery_error (void)
       ==, HAZE_MESSAGE_ROUTE_DELIVERY_ERROR);
 }
 
+/* A group message's sender-nickname: the member's alias in the chat, else
+ * the buddy's, else the name libpurple got the message from */
+static void
+test_sender_nickname_prefers_the_chat_alias (void)
+{
+  g_assert_cmpstr (haze_sender_nickname ("alice", "Alice in chat", "Alice"),
+      ==, "Alice in chat");
+}
+
+static void
+test_sender_nickname_falls_back_to_the_buddy_then_who (void)
+{
+  g_assert_cmpstr (haze_sender_nickname ("alice", "", "Alice"), ==, "Alice");
+  g_assert_cmpstr (haze_sender_nickname ("Alice Smith", NULL, NULL),
+      ==, "Alice Smith");
+}
+
 /* Each message we send gets a token of its own, which the protocol gives
  * back when the peer has read it. */
 static void
@@ -181,6 +198,12 @@ main (int argc, char **argv)
 
   g_test_add_func ("/message-route/group-error",
       test_group_error_is_routed_as_delivery_error);
+
+  g_test_add_func ("/message-route/sender-nickname/chat-alias",
+      test_sender_nickname_prefers_the_chat_alias);
+
+  g_test_add_func ("/message-route/sender-nickname/fallback",
+      test_sender_nickname_falls_back_to_the_buddy_then_who);
 
   g_test_add_func ("/message-route/remote-sent",
       test_remote_sent_is_routed_as_own_message);

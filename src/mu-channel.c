@@ -892,6 +892,20 @@ haze_mu_channel_get_conversation (HazeMUChannel *self)
     return self->priv->conv;
 }
 
+/* The name a member wrote under, as libpurple knows it */
+static const gchar *
+_sender_nickname (HazeMUChannel *self, const char *who)
+{
+    PurpleConversation *conv = self->priv->conv;
+    PurpleConvChatBuddy *member =
+        purple_conv_chat_cb_find (PURPLE_CONV_CHAT (conv), who);
+    PurpleBuddy *buddy =
+        purple_find_buddy (purple_conversation_get_account (conv), who);
+
+    return haze_sender_nickname (who, member ? member->alias : NULL,
+        buddy ? purple_buddy_get_alias_only (buddy) : NULL);
+}
+
 static TpMessage *
 _make_message (HazeMUChannel *self, HazeMessageRoute route, const char *token,
     char *text_plain, PurpleMessageFlags flags, time_t mtime)
@@ -988,6 +1002,8 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
 
         tp_cm_message_set_sender (message, haze_message_route_sender (route,
             tp_base_connection_get_self_handle (conn), handle));
+        tp_message_set_string (message, 0, "sender-nickname",
+            _sender_nickname (self, who));
         tp_message_mixin_take_received ((GObject *) self, message);
         break;
     }

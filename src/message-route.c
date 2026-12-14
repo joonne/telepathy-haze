@@ -9,6 +9,8 @@
 
 #include "message-route.h"
 
+#include <telepathy-glib/util.h>
+
 static gboolean
 has_flag (guint flags,
           PurpleMessageFlags flag)
@@ -90,4 +92,18 @@ gchar *
 haze_outgoing_token (gint64 now, guint serial)
 {
   return g_strdup_printf ("haze-%" G_GINT64_FORMAT "-%u", now, serial);
+}
+
+const gchar *
+haze_sender_nickname (const gchar *who,
+                      const gchar *chat_alias,
+                      const gchar *buddy_alias)
+{
+  if (!tp_str_empty (chat_alias))
+    return chat_alias;
+
+  if (!tp_str_empty (buddy_alias))
+    return buddy_alias;
+
+  return who;
 }

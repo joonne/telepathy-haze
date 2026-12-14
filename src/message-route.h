@@ -27,6 +27,11 @@ HazeMessageRoute haze_message_route (guint flags);
 
 gboolean haze_message_has_sent_time (guint flags, time_t mtime, time_t now);
 
+/* The name to give as a message's sender-nickname: the member's alias in the
+ * chat, else the buddy's alias, else who. Each may be NULL or empty. */
+const gchar *haze_sender_nickname (const gchar *who, const gchar *chat_alias,
+    const gchar *buddy_alias);
+
 /* The token for a message we send: unique per send, given back by the
  * protocol when the peer has read the message (tdlib-purple's
  * "message-read"). now is in microseconds; free with g_free (). */
