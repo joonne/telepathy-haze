@@ -159,6 +159,50 @@ chat_message_edited (PurpleAccount *account, const char *room,
     haze_mu_channel_receive_edit (channel, sender, token, text);
 }
 
+/* tdlib-purple: a reaction to the message with this token, or its removal
+ * (no emoji). Shown here, kept on that message by commhistoryd, so the
+ * protocol writes no line of its own. The line's token came just before. */
+static gboolean
+im_message_reacted (PurpleAccount *account, const char *who,
+    const char *reactor, const char *token, const char *emoji,
+    const char *text, gpointer data)
+{
+  HazeConnection *conn = ACCOUNT_GET_HAZE_CONNECTION (account);
+  HazeIMChannel *channel;
+
+  (void) reactor;
+  (void) data;
+  if (conn == NULL || who == NULL || token == NULL || emoji == NULL
+      || text == NULL)
+    return FALSE;
+  channel = haze_im_channel_factory_ensure (conn->im_factory, who);
+  if (channel == NULL)
+    return FALSE;
+  haze_im_channel_receive_reaction (channel, conn->message_token, token,
+      emoji, text);
+  return TRUE;
+}
+
+static gboolean
+chat_message_reacted (PurpleAccount *account, const char *room,
+    const char *reactor, const char *token, const char *emoji,
+    const char *text, gpointer data)
+{
+  HazeConnection *conn = ACCOUNT_GET_HAZE_CONNECTION (account);
+  HazeMUChannel *channel;
+
+  (void) data;
+  if (conn == NULL || room == NULL || reactor == NULL || reactor[0] == '\0'
+      || token == NULL || emoji == NULL || text == NULL)
+    return FALSE;
+  channel = haze_mu_channel_manager_ensure (conn->muc_manager, room);
+  if (channel == NULL)
+    return FALSE;
+  haze_mu_channel_receive_reaction (channel, reactor, conn->message_token,
+      token, emoji, text);
+  return TRUE;
+}
+
 static GDBusConnection *bus = NULL;
 
 /* tdlib-purple: the chat was read up to the message with this token, here or
@@ -209,6 +253,10 @@ haze_read_service_start (GDBusConnection *connection)
           PURPLE_CALLBACK (chat_message_edited), NULL);
       purple_signal_connect (l->data, "message-deleted", &handle,
           PURPLE_CALLBACK (message_deleted), NULL);
+      purple_signal_connect (l->data, "im-message-reacted", &handle,
+          PURPLE_CALLBACK (im_message_reacted), NULL);
+      purple_signal_connect (l->data, "chat-message-reacted", &handle,
+          PURPLE_CALLBACK (chat_message_reacted), NULL);
     }
 
   g_dbus_connection_signal_subscribe (connection, NULL, HISTORY_INTERFACE,

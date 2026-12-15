@@ -8,7 +8,7 @@ endif
 
 CLEANFILES = haze-testing.log
 
-TESTS = test-media-note test-message-attachments test-received-media test-message-body test-message-route test-message-token \
+TESTS = test-media-note test-message-attachments test-message-reaction test-received-media test-message-body test-message-route test-message-token \
 	test-persistence test-privacy test-room-title test-room-join test-share-request
 check_PROGRAMS = $(TESTS)
 
@@ -16,6 +16,9 @@ test_media_note_SOURCES = test-media-note.c
 test_message_attachments_SOURCES = test-message-attachments.c
 test_message_attachments_CFLAGS = $(AM_CFLAGS) @TP_GLIB_CFLAGS@
 test_message_attachments_LDADD = $(LDADD) @TP_GLIB_LIBS@
+test_message_reaction_SOURCES = test-message-reaction.c
+test_message_reaction_CFLAGS = $(AM_CFLAGS) @TP_GLIB_CFLAGS@
+test_message_reaction_LDADD = $(LDADD) @TP_GLIB_LIBS@
 test_received_media_SOURCES = test-received-media.c $(top_srcdir)/src/received-media.c
 test_received_media_CFLAGS = $(AM_CFLAGS) @TP_GLIB_CFLAGS@
 test_received_media_LDADD = $(LDADD) @TP_GLIB_LIBS@
@@ -39,7 +42,7 @@ LDADD = $(top_builddir)/src/libhaze-pure.la @PURPLE_LIBS@ @GLIB_LIBS@
 # clang-tidy over the pure helpers and their tests only; legacy upstream
 # sources are not linted. Configuration: $(top_srcdir)/.clang-tidy.
 CLANG_TIDY = clang-tidy
-LINT_HELPERS = media-note message-attachments message-body message-route message-token persistence privacy \
+LINT_HELPERS = media-note message-attachments message-reaction message-body message-route message-token persistence privacy \
 	received-media room-title room-join share-request
 LINT_FILES = \
 	$(LINT_HELPERS:%=$(top_srcdir)/src/%.c) \

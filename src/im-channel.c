@@ -31,6 +31,7 @@
 #include "conversation-ui.h"
 #include "message-body.h"
 #include "received-media.h"
+#include "message-reaction.h"
 #include "message-route.h"
 #include "privacy.h"
 
@@ -832,6 +833,23 @@ haze_im_channel_receive_edit (HazeIMChannel *self, gboolean ours,
   tp_message_set_int64 (message, 0, "message-received", time (NULL));
   tp_message_set_string (message, 1, "content-type", "text/plain");
   tp_message_set_string (message, 1, "content", text);
+  tp_message_mixin_take_received (G_OBJECT (self), message);
+}
+
+/* The peer's reaction to the message with this token, or their taking it
+ * away (no emoji); line is the token of the line telling of it, if any. */
+void
+haze_im_channel_receive_reaction (HazeIMChannel *self, const gchar *line,
+    const gchar *token, const gchar *emoji, const gchar *text)
+{
+  TpBaseConnection *base_conn = (TpBaseConnection *) self->priv->conn;
+  TpMessage *message = tp_cm_message_new (base_conn, 2);
+
+  tp_cm_message_set_sender (message, self->priv->handle);
+  if (line != NULL)
+    tp_message_set_string (message, 0, "message-token", line);
+  tp_message_set_int64 (message, 0, "message-received", time (NULL));
+  haze_message_set_reaction (message, token, emoji, text);
   tp_message_mixin_take_received (G_OBJECT (self), message);
 }
 

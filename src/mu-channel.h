@@ -82,6 +82,10 @@ void haze_mu_channel_receive (HazeMUChannel *self, const char *token,
 void haze_mu_channel_receive_edit (HazeMUChannel *self, const char *sender,
     const char *token, const char *text);
 
+void haze_mu_channel_receive_reaction (HazeMUChannel *self,
+    const char *reactor, const char *line, const char *token,
+    const char *emoji, const char *text);
+
 void haze_mu_channel_add_users (HazeMUChannel *self, GList *cbuddies,
     gboolean new_arrivals);
 
