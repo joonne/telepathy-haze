@@ -100,10 +100,14 @@ haze_sender_nickname (const gchar *who,
                       const gchar *buddy_alias)
 {
   if (!tp_str_empty (chat_alias))
-    return chat_alias;
+    {
+      return chat_alias;
+    }
 
   if (!tp_str_empty (buddy_alias))
-    return buddy_alias;
+    {
+      return buddy_alias;
+    }
 
   return who;
 }

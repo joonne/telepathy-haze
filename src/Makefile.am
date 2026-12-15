@@ -70,6 +70,8 @@ telepathy_haze_SOURCES = main.c \
 noinst_LTLIBRARIES = libhaze-pure.la
 libhaze_pure_la_SOURCES = media-note.c \
                           media-note.h \
+                          message-attachments.c \
+                          message-attachments.h \
                           message-body.c \
                           message-body.h \
                           message-route.c \

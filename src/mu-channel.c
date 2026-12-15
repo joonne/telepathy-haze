@@ -32,6 +32,7 @@
 #include "debug.h"
 #include "conversation-ui.h"
 #include "message-route.h"
+#include "received-media.h"
 #include "privacy.h"
 #include "room-join.h"
 #include "room-title.h"
@@ -976,16 +977,22 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
 {
     HazeMUChannelPrivate *priv = self->priv;
     TpBaseConnection *conn = (TpBaseConnection *) (priv->conn);
-    gchar *line_broken, *text_plain;
+    gchar *with_placeholders, *line_broken, *text_plain;
+    GPtrArray *attachments = haze_attachments_new ();
+    HazeMediaSink media = haze_received_media (attachments);
     TpHandleRepoIface *contact_handles =
         tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
     TpHandle handle = tp_handle_ensure (contact_handles, who, NULL, NULL);
     HazeMessageRoute route = haze_message_route (flags);
 
+    /* As in HazeIMChannel: media is saved, goes with the message and leaves
+     * a line in its place; purple_markup_strip_html would drop <img>. */
+    with_placeholders = haze_markup_save_media (xhtml_message, &media);
     /* Replaces newline characters with <br>, which then get turned back into
      * newlines by purple_markup_strip_html (which replaces "\n" with " ")...
      */
-    line_broken = purple_strdup_withhtml (xhtml_message);
+    line_broken = purple_strdup_withhtml (with_placeholders);
+    g_free (with_placeholders);
     text_plain = purple_markup_strip_html (line_broken);
     g_free (line_broken);
 
@@ -1004,6 +1011,7 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
             tp_base_connection_get_self_handle (conn), handle));
         tp_message_set_string (message, 0, "sender-nickname",
             _sender_nickname (self, who));
+        haze_message_add_attachments (message, attachments);
         tp_message_mixin_take_received ((GObject *) self, message);
         break;
     }
@@ -1025,6 +1033,7 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
     }
 
     g_free (text_plain);
+    g_ptr_array_unref (attachments);
 }
 
 void

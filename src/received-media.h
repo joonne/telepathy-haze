@@ -9,13 +9,16 @@
  * notice and this notice are preserved.
  */
 
+#include "message-attachments.h"
 #include "message-body.h"
 
 G_BEGIN_DECLS
 
 /* Saves images from purple_imgstore and copies downloaded files into
- * Pictures, Videos, Music and Documents under Telegram in the home folder. */
-extern const HazeMediaSink haze_received_media;
+ * Pictures, Videos, Music and Documents under Telegram in the home folder,
+ * and adds each to attachments (haze_attachments_new()) to go with the
+ * message. */
+HazeMediaSink haze_received_media (GPtrArray *attachments);
 
 G_END_DECLS
 

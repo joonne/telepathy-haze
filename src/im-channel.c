@@ -884,6 +884,8 @@ haze_im_channel_receive (HazeIMChannel *self,
                          time_t mtime)
 {
   gchar *with_placeholders, *line_broken, *text_plain;
+  GPtrArray *attachments = haze_attachments_new ();
+  HazeMediaSink media = haze_received_media (attachments);
   HazeMessageRoute route = haze_message_route (flags);
   TpHandle sender = haze_message_route_sender (route,
       tp_base_connection_get_self_handle ((TpBaseConnection *) self->priv->conn),
@@ -892,7 +894,7 @@ haze_im_channel_receive (HazeIMChannel *self,
   /* purple_markup_strip_html drops <img>, which would leave a photo or
    * sticker as an empty message. Media is saved where the phone's apps look,
    * with a line in its place, since Messages shows IM text only. */
-  with_placeholders = haze_markup_save_media (xhtml_message, &haze_received_media);
+  with_placeholders = haze_markup_save_media (xhtml_message, &media);
   /* Replaces newline characters with <br>, which then get turned back into
    * newlines by purple_markup_strip_html (which replaces "\n" with " ")...
    */
@@ -910,10 +912,14 @@ haze_im_channel_receive (HazeIMChannel *self,
     case HAZE_MESSAGE_ROUTE_RECEIVED:
     case HAZE_MESSAGE_ROUTE_REMOTE_SENT:
     case HAZE_MESSAGE_ROUTE_NOTICE:
-      tp_message_mixin_take_received ((GObject *) self,
-          _make_message (self, route, sender, token, text_plain, flags,
-              mtime));
-      break;
+      {
+        TpMessage *message = _make_message (self, route, sender, token,
+            text_plain, flags, mtime);
+
+        haze_message_add_attachments (message, attachments);
+        tp_message_mixin_take_received ((GObject *) self, message);
+        break;
+      }
     case HAZE_MESSAGE_ROUTE_LOCAL_ECHO:
       /* Do nothing: the message mixin emitted sent for us. */
       break;
@@ -932,6 +938,7 @@ haze_im_channel_receive (HazeIMChannel *self,
     }
 
   g_free (text_plain);
+  g_ptr_array_unref (attachments);
 }
 
 void

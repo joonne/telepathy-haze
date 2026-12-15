@@ -37,6 +37,8 @@ folder_for (HazeMediaKind kind)
   return folder;
 }
 
+/* The photo or sticker goes with its message; a photo is also saved in
+ * Pictures. */
 static gchar *
 save_image (guint id, gpointer data)
 {
@@ -47,22 +49,42 @@ save_image (guint id, gpointer data)
   gchar *name;
   gchar *path;
   gboolean saved;
+  GBytes *content;
 
-  (void) data;
   if (image == NULL)
-    return NULL;
+    {
+      return NULL;
+    }
   type = haze_media_image_type (purple_imgstore_get_data (image),
       purple_imgstore_get_size (image));
-  /* Telegram stickers are WebP: kept out of the photo album. */
-  if (g_strcmp0 (type, "image/webp") == 0)
-    return g_strdup ("[sticker]");
-  if (type == NULL || (folder = folder_for (HAZE_MEDIA_IMAGE)) == NULL)
-    return NULL;
+  if (type == NULL)
+    {
+      return NULL;
+    }
 
   extension = g_str_equal (type, "image/png") ? "png"
-      : g_str_equal (type, "image/gif") ? "gif" : "jpg";
+      : g_str_equal (type, "image/gif") ? "gif"
+      : g_str_equal (type, "image/webp") ? "webp" : "jpg";
   name = g_strdup_printf ("telegram-%" G_GINT64_FORMAT "-%u.%s",
       g_get_real_time () / G_USEC_PER_SEC, id, extension);
+  content = g_bytes_new (purple_imgstore_get_data (image),
+      purple_imgstore_get_size (image));
+  haze_attachments_add (data, name, type, content);
+  g_bytes_unref (content);
+
+  /* Telegram stickers are WebP: kept out of the photo album. */
+  if (g_str_equal (type, "image/webp"))
+    {
+      g_free (name);
+      return g_strdup ("[sticker]");
+    }
+  folder = folder_for (HAZE_MEDIA_IMAGE);
+  if (folder == NULL)
+    {
+      g_free (name);
+      return NULL;
+    }
+
   path = haze_media_unused_path (folder, name, path_exists, NULL);
   saved = g_file_set_contents (path, purple_imgstore_get_data (image),
       (gssize) purple_imgstore_get_size (image), NULL);
@@ -73,6 +95,25 @@ save_image (guint id, gpointer data)
   return haze_media_note (HAZE_MEDIA_IMAGE, saved);
 }
 
+static void
+attach_file (GPtrArray *attachments, const gchar *path, const gchar *name,
+    const gchar *mime_type)
+{
+  gchar *contents;
+  gsize size;
+  GBytes *content;
+
+  if (!g_file_get_contents (path, &contents, &size, NULL))
+    {
+      return;
+    }
+  content = g_bytes_new_take (contents, size);
+  haze_attachments_add (attachments, name, mime_type, content);
+  g_bytes_unref (content);
+}
+
+/* The file goes with its message, and is copied where the phone's apps for
+ * its kind look. */
 static gchar *
 save_file (const gchar *path, gpointer data)
 {
@@ -83,7 +124,10 @@ save_file (const gchar *path, gpointer data)
   gchar *name = g_path_get_basename (path);
   gboolean saved = FALSE;
 
-  (void) data;
+  if (g_file_test (path, G_FILE_TEST_IS_REGULAR))
+    {
+      attach_file (data, path, name, mime_type);
+    }
   if (folder != NULL && g_file_test (path, G_FILE_TEST_IS_REGULAR))
     {
       gchar *target_path = haze_media_unused_path (folder, name, path_exists, NULL);
@@ -103,4 +147,10 @@ save_file (const gchar *path, gpointer data)
   return haze_media_note (kind, saved);
 }
 
-const HazeMediaSink haze_received_media = { save_image, save_file, NULL };
+HazeMediaSink
+haze_received_media (GPtrArray *attachments)
+{
+  HazeMediaSink sink = { save_image, save_file, attachments };
+
+  return sink;
+}
