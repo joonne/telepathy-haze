@@ -836,16 +836,19 @@ haze_im_channel_receive_edit (HazeIMChannel *self, gboolean ours,
   tp_message_mixin_take_received (G_OBJECT (self), message);
 }
 
-/* The peer's reaction to the message with this token, or their taking it
- * away (no emoji); line is the token of the line telling of it, if any. */
+/* The peer's reaction to the message with this token, or ours made on any
+ * device, or its taking away (no emoji); line is the token of the line
+ * telling of it, if any. */
 void
-haze_im_channel_receive_reaction (HazeIMChannel *self, const gchar *line,
-    const gchar *token, const gchar *emoji, const gchar *text)
+haze_im_channel_receive_reaction (HazeIMChannel *self, gboolean ours,
+    const gchar *line, const gchar *token, const gchar *emoji,
+    const gchar *text)
 {
   TpBaseConnection *base_conn = (TpBaseConnection *) self->priv->conn;
   TpMessage *message = tp_cm_message_new (base_conn, 2);
 
-  tp_cm_message_set_sender (message, self->priv->handle);
+  tp_cm_message_set_sender (message, ours
+      ? tp_base_connection_get_self_handle (base_conn) : self->priv->handle);
   if (line != NULL)
     tp_message_set_string (message, 0, "message-token", line);
   tp_message_set_int64 (message, 0, "message-received", time (NULL));

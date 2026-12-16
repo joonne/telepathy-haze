@@ -1131,8 +1131,9 @@ haze_mu_channel_receive_edit (HazeMUChannel *self, const char *sender,
     tp_message_mixin_take_received ((GObject *) self, message);
 }
 
-/* A member's reaction to the message with this token, or their taking it
- * away (no emoji); line is the token of the line telling of it, if any. */
+/* A member's reaction to the message with this token, or ours made on any
+ * device (no reactor), or its taking away (no emoji); line is the token of
+ * the line telling of it, if any. */
 void
 haze_mu_channel_receive_reaction (HazeMUChannel *self, const char *reactor,
     const char *line, const char *token, const char *emoji, const char *text)
@@ -1140,15 +1141,18 @@ haze_mu_channel_receive_reaction (HazeMUChannel *self, const char *reactor,
     TpBaseConnection *conn = (TpBaseConnection *) self->priv->conn;
     TpHandleRepoIface *contact_handles =
         tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
-    TpHandle handle = tp_handle_ensure (contact_handles, reactor, NULL, NULL);
+    gboolean ours = (reactor == NULL || reactor[0] == '\0');
+    TpHandle handle = ours ? tp_base_connection_get_self_handle (conn)
+        : tp_handle_ensure (contact_handles, reactor, NULL, NULL);
     TpMessage *message;
 
     if (handle == 0)
         return;
     message = tp_cm_message_new (conn, 2);
     tp_cm_message_set_sender (message, handle);
-    tp_message_set_string (message, 0, "sender-nickname",
-        _sender_nickname (self, reactor));
+    if (!ours)
+        tp_message_set_string (message, 0, "sender-nickname",
+            _sender_nickname (self, reactor));
     if (line != NULL)
         tp_message_set_string (message, 0, "message-token", line);
     tp_message_set_int64 (message, 0, "message-received", time (NULL));

@@ -75,8 +75,9 @@ PurpleConversation *haze_im_channel_get_conversation (HazeIMChannel *self);
 void haze_im_channel_report_read (HazeIMChannel *self, const gchar *token);
 void haze_im_channel_receive_edit (HazeIMChannel *self, gboolean ours,
     const gchar *token, const gchar *text);
-void haze_im_channel_receive_reaction (HazeIMChannel *self, const gchar *line,
-    const gchar *token, const gchar *emoji, const gchar *text);
+void haze_im_channel_receive_reaction (HazeIMChannel *self, gboolean ours,
+    const gchar *line, const gchar *token, const gchar *emoji,
+    const gchar *text);
 void haze_im_channel_receive (HazeIMChannel *self, const char *token,
     const char *xhtml_message,
     PurpleMessageFlags flags, time_t mtime);
