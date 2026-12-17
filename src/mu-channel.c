@@ -1136,7 +1136,7 @@ haze_mu_channel_receive_edit (HazeMUChannel *self, const char *sender,
  * the line telling of it, if any. */
 void
 haze_mu_channel_receive_reaction (HazeMUChannel *self, const char *reactor,
-    const char *line, const char *token, const char *emoji, const char *text)
+    const char *line, const char *token, const char *emoji)
 {
     TpBaseConnection *conn = (TpBaseConnection *) self->priv->conn;
     TpHandleRepoIface *contact_handles =
@@ -1148,7 +1148,7 @@ haze_mu_channel_receive_reaction (HazeMUChannel *self, const char *reactor,
 
     if (handle == 0)
         return;
-    message = tp_cm_message_new (conn, 2);
+    message = tp_cm_message_new (conn, 1);
     tp_cm_message_set_sender (message, handle);
     if (!ours)
         tp_message_set_string (message, 0, "sender-nickname",
@@ -1156,6 +1156,6 @@ haze_mu_channel_receive_reaction (HazeMUChannel *self, const char *reactor,
     if (line != NULL)
         tp_message_set_string (message, 0, "message-token", line);
     tp_message_set_int64 (message, 0, "message-received", time (NULL));
-    haze_message_set_reaction (message, token, emoji, text);
+    haze_message_set_reaction (message, token, emoji);
     tp_message_mixin_take_received ((GObject *) self, message);
 }

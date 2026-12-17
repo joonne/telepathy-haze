@@ -13,12 +13,12 @@
 
 G_BEGIN_DECLS
 
-/* Makes the message, a header and a body, a reaction to the message with this
+/* Makes the message, a header alone, a reaction to the message with this
  * token, or the sender taking theirs away (an empty emoji): commhistoryd keeps
- * it on that message. The Telepathy spec has no reaction keys; x-reaction-to
- * and x-reaction are ours. The text is a silent line telling of it. */
+ * it on that message and tells of it in its own words. The Telepathy spec has
+ * no reaction keys; x-reaction-to and x-reaction are ours. */
 void haze_message_set_reaction (TpMessage *message, const gchar *token,
-    const gchar *emoji, const gchar *text);
+    const gchar *emoji);
 
 G_END_DECLS
 

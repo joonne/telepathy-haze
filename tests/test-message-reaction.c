@@ -3,37 +3,24 @@
 
 #include "src/message-reaction.h"
 
-/* A message of a header and a body, as Haze makes one to receive. */
-static TpMessage *
-two_parts (void)
-{
-  TpMessage *message = tp_client_message_new ();
-
-  tp_message_append_part (message);
-  return message;
-}
-
 /* A reaction names the message reacted to by its token and the emoji, in our
- * extension keys, and tells of itself with a silent line: commhistoryd keeps
- * it on that message. */
+ * extension keys, and is silent: commhistoryd keeps it on that message and
+ * tells of it in its own words, so it comes as its header alone. */
 static void
 test_reaction_names_its_message_and_emoji (void)
 {
-  TpMessage *message = two_parts ();
+  TpMessage *message = tp_client_message_new ();
   const GHashTable *header;
-  const GHashTable *body;
 
-  haze_message_set_reaction (message, "chat/42", "👍", "Ada reacted 👍");
+  haze_message_set_reaction (message, "chat/42", "👍");
 
+  g_assert_cmpuint (tp_message_count_parts (message), ==, 1);
   header = tp_message_peek (message, 0);
   g_assert_cmpstr (tp_asv_get_string (header, "x-reaction-to"), ==, "chat/42");
   g_assert_cmpstr (tp_asv_get_string (header, "x-reaction"), ==, "👍");
   g_assert_true (tp_asv_get_boolean (header, "silent", NULL));
   g_assert_cmpuint (tp_asv_get_uint32 (header, "message-type", NULL), ==,
       TP_CHANNEL_TEXT_MESSAGE_TYPE_NORMAL);
-  body = tp_message_peek (message, 1);
-  g_assert_cmpstr (tp_asv_get_string (body, "content-type"), ==, "text/plain");
-  g_assert_cmpstr (tp_asv_get_string (body, "content"), ==, "Ada reacted 👍");
 
   g_object_unref (message);
 }
@@ -42,9 +29,9 @@ test_reaction_names_its_message_and_emoji (void)
 static void
 test_removal_has_no_emoji (void)
 {
-  TpMessage *message = two_parts ();
+  TpMessage *message = tp_client_message_new ();
 
-  haze_message_set_reaction (message, "chat/42", "", "");
+  haze_message_set_reaction (message, "chat/42", "");
 
   g_assert_cmpstr (tp_asv_get_string (tp_message_peek (message, 0), "x-reaction"), ==, "");
 

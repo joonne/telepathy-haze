@@ -161,7 +161,8 @@ chat_message_edited (PurpleAccount *account, const char *room,
 
 /* tdlib-purple: a reaction to the message with this token, by the reactor
  * named (none for ours, made on any device), or its removal (no emoji).
- * Shown here, kept on that message by commhistoryd, so the protocol writes
+ * Shown here, kept on that message by commhistoryd, which tells of it in its
+ * own words: the protocol's text for it is not used, and the protocol writes
  * no line of its own. The line's token came just before. */
 static gboolean
 im_message_reacted (PurpleAccount *account, const char *who,
@@ -172,15 +173,15 @@ im_message_reacted (PurpleAccount *account, const char *who,
   HazeIMChannel *channel;
 
   (void) data;
-  if (conn == NULL || who == NULL || token == NULL || emoji == NULL
-      || text == NULL)
+  (void) text;
+  if (conn == NULL || who == NULL || token == NULL || emoji == NULL)
     return FALSE;
   channel = haze_im_channel_factory_ensure (conn->im_factory, who);
   if (channel == NULL)
     return FALSE;
   haze_im_channel_receive_reaction (channel,
       reactor == NULL || reactor[0] == '\0', conn->message_token, token,
-      emoji, text);
+      emoji);
   return TRUE;
 }
 
@@ -193,14 +194,14 @@ chat_message_reacted (PurpleAccount *account, const char *room,
   HazeMUChannel *channel;
 
   (void) data;
-  if (conn == NULL || room == NULL || token == NULL || emoji == NULL
-      || text == NULL)
+  (void) text;
+  if (conn == NULL || room == NULL || token == NULL || emoji == NULL)
     return FALSE;
   channel = haze_mu_channel_manager_ensure (conn->muc_manager, room);
   if (channel == NULL)
     return FALSE;
   haze_mu_channel_receive_reaction (channel, reactor, conn->message_token,
-      token, emoji, text);
+      token, emoji);
   return TRUE;
 }
 

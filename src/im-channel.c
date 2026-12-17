@@ -841,18 +841,17 @@ haze_im_channel_receive_edit (HazeIMChannel *self, gboolean ours,
  * telling of it, if any. */
 void
 haze_im_channel_receive_reaction (HazeIMChannel *self, gboolean ours,
-    const gchar *line, const gchar *token, const gchar *emoji,
-    const gchar *text)
+    const gchar *line, const gchar *token, const gchar *emoji)
 {
   TpBaseConnection *base_conn = (TpBaseConnection *) self->priv->conn;
-  TpMessage *message = tp_cm_message_new (base_conn, 2);
+  TpMessage *message = tp_cm_message_new (base_conn, 1);
 
   tp_cm_message_set_sender (message, ours
       ? tp_base_connection_get_self_handle (base_conn) : self->priv->handle);
   if (line != NULL)
     tp_message_set_string (message, 0, "message-token", line);
   tp_message_set_int64 (message, 0, "message-received", time (NULL));
-  haze_message_set_reaction (message, token, emoji, text);
+  haze_message_set_reaction (message, token, emoji);
   tp_message_mixin_take_received (G_OBJECT (self), message);
 }
 
