@@ -980,7 +980,8 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
     TpBaseConnection *conn = (TpBaseConnection *) (priv->conn);
     gchar *with_placeholders, *line_broken, *text_plain;
     GPtrArray *attachments = haze_attachments_new ();
-    HazeMediaSink media = haze_received_media (attachments);
+    HazeMediaSink media = haze_received_media (attachments,
+        priv->conn->save_to_gallery);
     TpHandleRepoIface *contact_handles =
         tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
     TpHandle handle = tp_handle_ensure (contact_handles, who, NULL, NULL);

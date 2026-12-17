@@ -14,11 +14,21 @@
 
 G_BEGIN_DECLS
 
-/* Saves images from purple_imgstore and copies downloaded files into
- * Pictures, Videos, Music and Documents under Telegram in the home folder,
- * and adds each to attachments (haze_attachments_new()) to go with the
- * message. */
-HazeMediaSink haze_received_media (GPtrArray *attachments);
+/* Adds images from purple_imgstore and downloaded files to attachments
+ * (haze_attachments_new()) to go with the message. With save_to_gallery,
+ * each is also saved into Pictures, Videos, Music and Documents under
+ * Telegram in the home folder; without, the message's line names its kind
+ * alone. */
+HazeMediaSink haze_received_media (GPtrArray *attachments,
+    gboolean save_to_gallery);
+
+/* The connection parameter saying whether received media are saved to the
+ * gallery, for any protocol. */
+#define HAZE_SAVE_TO_GALLERY "save-to-gallery"
+
+/* Whether the parameters save received media to the gallery: on unless
+ * HAZE_SAVE_TO_GALLERY says not. */
+gboolean haze_save_to_gallery (GHashTable *params);
 
 G_END_DECLS
 

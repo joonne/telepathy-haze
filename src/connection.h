@@ -73,6 +73,10 @@ struct _HazeConnection {
      * "message-token" signal; NULL outside such a write. */
     gchar *message_token;
 
+    /* Whether received media are also saved where the phone's own apps
+     * look (the save-to-gallery parameter, on by default). */
+    gboolean save_to_gallery;
+
     HazeConnectionPrivate *priv;
 };
 

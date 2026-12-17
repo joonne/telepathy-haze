@@ -22,6 +22,7 @@
 
 #include "config.h"
 #include "protocol.h"
+#include "received-media.h"
 
 #include <string.h>
 
@@ -552,6 +553,10 @@ haze_protocol_get_parameters (TpBaseProtocol *protocol)
           TP_CONN_MGR_PARAM_FLAG_SECRET,
           NULL, 0, NULL, NULL,
           (gpointer) "password", NULL };
+    TpCMParamSpec save_to_gallery_spec =
+        { HAZE_SAVE_TO_GALLERY, DBUS_TYPE_BOOLEAN_AS_STRING, G_TYPE_BOOLEAN,
+          TP_CONN_MGR_PARAM_FLAG_HAS_DEFAULT, GINT_TO_POINTER (TRUE), 0,
+          NULL, NULL, (gpointer) HAZE_SAVE_TO_GALLERY, NULL };
     GArray *paramspecs;
     GList *opts;
 
@@ -571,6 +576,10 @@ haze_protocol_get_parameters (TpBaseProtocol *protocol)
     /* Password parameter: */
     if (!(self->priv->prpl_info->options & OPT_PROTO_NO_PASSWORD))
       g_array_append_val (paramspecs, password_spec);
+
+    /* Haze's own, for any protocol: whether received media are saved to
+     * the gallery. */
+    g_array_append_val (paramspecs, save_to_gallery_spec);
 
     for (opts = self->priv->prpl_info->protocol_options;
         opts != NULL;

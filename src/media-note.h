@@ -26,6 +26,9 @@ HazeMediaKind haze_media_kind (const gchar *content_type);
 /* Where the phone's own apps show this kind, under the home folder. */
 const gchar *haze_media_folder (HazeMediaKind kind);
 
+/* The line that stands for media of this kind: "[image]" and so on. */
+const gchar *haze_media_placeholder (HazeMediaKind kind);
+
 /* The message's line for the media: where it was saved, or that it was
  * not. */
 gchar *haze_media_note (HazeMediaKind kind, gboolean saved);

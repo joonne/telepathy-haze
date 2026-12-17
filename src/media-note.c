@@ -56,8 +56,8 @@ haze_media_folder (HazeMediaKind kind)
     }
 }
 
-static const gchar *
-placeholder (HazeMediaKind kind)
+const gchar *
+haze_media_placeholder (HazeMediaKind kind)
 {
   switch (kind)
     {
@@ -78,9 +78,9 @@ haze_media_note (HazeMediaKind kind, gboolean saved)
 {
   if (saved)
     {
-      return g_strdup_printf ("%s saved in %s", placeholder (kind), haze_media_folder (kind));
+      return g_strdup_printf ("%s saved in %s", haze_media_placeholder (kind), haze_media_folder (kind));
     }
-  return g_strdup_printf ("%s could not be saved", placeholder (kind));
+  return g_strdup_printf ("%s could not be saved", haze_media_placeholder (kind));
 }
 
 static gboolean

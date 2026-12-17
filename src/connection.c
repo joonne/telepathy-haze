@@ -41,6 +41,7 @@
 #include "defines.h"
 #include "connection-manager.h"
 #include "connection.h"
+#include "received-media.h"
 #include "connection-presence.h"
 #include "connection-aliasing.h"
 #include "connection-avatars.h"
@@ -467,6 +468,8 @@ haze_connection_create_account (HazeConnection *self,
     for (l = prpl_info->protocol_options; l != NULL; l = l->next)
       set_option (self->account, l->data, params);
 
+    self->save_to_gallery = haze_save_to_gallery (params);
+    g_hash_table_remove (params, HAZE_SAVE_TO_GALLERY);
     g_hash_table_foreach (params, (GHFunc) _warn_unhandled_parameter, "lala");
 
     return TRUE;

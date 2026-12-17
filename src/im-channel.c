@@ -905,7 +905,8 @@ haze_im_channel_receive (HazeIMChannel *self,
 {
   gchar *with_placeholders, *line_broken, *text_plain;
   GPtrArray *attachments = haze_attachments_new ();
-  HazeMediaSink media = haze_received_media (attachments);
+  HazeMediaSink media = haze_received_media (attachments,
+      self->priv->conn->save_to_gallery);
   HazeMessageRoute route = haze_message_route (flags);
   TpHandle sender = haze_message_route_sender (route,
       tp_base_connection_get_self_handle ((TpBaseConnection *) self->priv->conn),
