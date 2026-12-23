@@ -8,7 +8,7 @@ endif
 
 CLEANFILES = haze-testing.log
 
-TESTS = test-media-note test-message-attachments test-message-reaction test-received-media test-message-body test-message-route test-message-token \
+TESTS = test-media-note test-message-attachments test-message-reaction test-outgoing-action test-received-media test-message-body test-message-route test-message-token \
 	test-persistence test-privacy test-room-title test-room-join test-share-request
 check_PROGRAMS = $(TESTS)
 
@@ -19,6 +19,9 @@ test_message_attachments_LDADD = $(LDADD) @TP_GLIB_LIBS@
 test_message_reaction_SOURCES = test-message-reaction.c
 test_message_reaction_CFLAGS = $(AM_CFLAGS) @TP_GLIB_CFLAGS@
 test_message_reaction_LDADD = $(LDADD) @TP_GLIB_LIBS@
+test_outgoing_action_SOURCES = test-outgoing-action.c
+test_outgoing_action_CFLAGS = $(AM_CFLAGS) @TP_GLIB_CFLAGS@
+test_outgoing_action_LDADD = $(LDADD) @TP_GLIB_LIBS@
 test_received_media_SOURCES = test-received-media.c $(top_srcdir)/src/received-media.c
 test_received_media_CFLAGS = $(AM_CFLAGS) @TP_GLIB_CFLAGS@
 test_received_media_LDADD = $(LDADD) @TP_GLIB_LIBS@

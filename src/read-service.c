@@ -235,6 +235,22 @@ message_deleted (PurpleAccount *account, const char *token, gpointer data)
       g_variant_new ("(s)", token), NULL);
 }
 
+/* tdlib-purple: our message sent with this token is known by its network's
+ * token now. commhistoryd renames it, so that it is found by the network's
+ * token in later sessions too; telling it is renaming. */
+static gboolean
+outgoing_message_sent (PurpleAccount *account, const char *token,
+    const char *network_token, gpointer data)
+{
+  (void) account;
+  (void) data;
+  if (bus == NULL || token == NULL || network_token == NULL)
+    return FALSE;
+  return g_dbus_connection_emit_signal (bus, NULL, "/io/github/sailfish_telepathy/Haze",
+      "io.github.sailfish_telepathy.History", "MessageRenamed",
+      g_variant_new ("(ss)", token, network_token), NULL);
+}
+
 void
 haze_read_service_start (GDBusConnection *connection)
 {
@@ -255,6 +271,8 @@ haze_read_service_start (GDBusConnection *connection)
           PURPLE_CALLBACK (chat_message_edited), NULL);
       purple_signal_connect (l->data, "message-deleted", &handle,
           PURPLE_CALLBACK (message_deleted), NULL);
+      purple_signal_connect (l->data, "outgoing-message-sent", &handle,
+          PURPLE_CALLBACK (outgoing_message_sent), NULL);
       purple_signal_connect (l->data, "im-message-reacted", &handle,
           PURPLE_CALLBACK (im_message_reacted), NULL);
       purple_signal_connect (l->data, "chat-message-reacted", &handle,

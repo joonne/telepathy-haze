@@ -61,6 +61,8 @@ telepathy_haze_SOURCES = main.c \
                          share-service.h \
                          read-service.c \
                          read-service.h \
+                         protocol-actions.c \
+                         protocol-actions.h \
                          request.c \
                          request.h \
                          $(haze_media_sources)
@@ -74,6 +76,8 @@ libhaze_pure_la_SOURCES = media-note.c \
                           message-attachments.h \
                           message-reaction.c \
                           message-reaction.h \
+                          outgoing-action.c \
+                          outgoing-action.h \
                           message-body.c \
                           message-body.h \
                           message-route.c \

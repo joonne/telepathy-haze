@@ -25,7 +25,9 @@
 #include <telepathy-glib/interfaces.h>
 #include <telepathy-glib/svc-generic.h>
 
+#include <libpurple/prpl.h>
 #include <libpurple/server.h>
+#include <libpurple/signals.h>
 
 #include "mu-channel.h"
 #include "connection.h"
@@ -35,6 +37,7 @@
 #include "message-route.h"
 #include "received-media.h"
 #include "privacy.h"
+#include "protocol-actions.h"
 #include "room-join.h"
 #include "room-title.h"
 
@@ -376,6 +379,22 @@ haze_mu_channel_send (GObject *obj,
   PurpleMessageFlags flags = 0;
   gchar *escaped, *line_broken, *reapostrophised;
   GError *error = NULL;
+  const HazeOutgoingAction action = haze_outgoing_action (message);
+
+  /* As in private chats: a reaction or an edit is the protocol's to do */
+  if (haze_protocol_acts_on (&action))
+    {
+      gchar *token = NULL;
+      const gchar *new_text = tp_message_count_parts (message) == 2
+          ? tp_asv_get_string (tp_message_peek (message, 1), "content") : NULL;
+
+      if (!haze_protocol_act (purple_conversation_get_account (self->priv->conv),
+              &action, new_text, &token, &error))
+        goto err;
+      tp_message_mixin_sent (obj, message, 0, token, NULL);
+      g_free (token);
+      return;
+    }
 
   if (tp_message_count_parts (message) != 2)
     {
@@ -438,14 +457,27 @@ haze_mu_channel_send (GObject *obj,
    */
   reapostrophised = purple_strreplace (line_broken, "&apos;", "'");
 
-  purple_conv_chat_send_with_flags (PURPLE_CONV_CHAT (self->priv->conv),
-      reapostrophised, flags);
+  /* As in private chats: the protocol learns the message's token right
+   * before sending it, and what it replies to */
+  {
+    PurpleAccount *account = purple_conversation_get_account (self->priv->conv);
+    PurplePlugin *prpl = purple_find_prpl (purple_account_get_protocol_id (account));
+    gchar *token = haze_protocol_new_token ();
 
-  g_free (reapostrophised);
-  g_free (line_broken);
-  g_free (escaped);
+    if (prpl != NULL)
+      purple_signal_emit (prpl, "outgoing-token", account, token);
+    if (action.kind == HAZE_OUTGOING_REPLY)
+      haze_protocol_reply_to (account, action.target);
+    purple_conv_chat_send_with_flags (PURPLE_CONV_CHAT (self->priv->conv),
+        reapostrophised, flags);
 
-  tp_message_mixin_sent (obj, message, 0, "", NULL);
+    g_free (reapostrophised);
+    g_free (line_broken);
+    g_free (escaped);
+
+    tp_message_mixin_sent (obj, message, 0, token, NULL);
+    g_free (token);
+  }
   return;
 
 err:

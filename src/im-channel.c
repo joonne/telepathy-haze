@@ -34,6 +34,7 @@
 #include "message-reaction.h"
 #include "message-route.h"
 #include "privacy.h"
+#include "protocol-actions.h"
 
 #include <libpurple/prpl.h>
 #include <libpurple/signals.h>
@@ -368,6 +369,22 @@ haze_im_channel_send (GObject *obj,
   PurpleMessageFlags flags = 0;
   gchar *escaped, *line_broken, *reapostrophised;
   GError *error = NULL;
+  const HazeOutgoingAction action = haze_outgoing_action (message);
+
+  /* A reaction or an edit is the protocol's to do, not text to send */
+  if (haze_protocol_acts_on (&action))
+    {
+      gchar *token = NULL;
+      const gchar *new_text = tp_message_count_parts (message) == 2
+          ? tp_asv_get_string (tp_message_peek (message, 1), "content") : NULL;
+
+      if (!haze_protocol_act (purple_conversation_get_account (self->priv->conv),
+              &action, new_text, &token, &error))
+        goto err;
+      tp_message_mixin_sent (obj, message, 0, token, NULL);
+      g_free (token);
+      return;
+    }
 
   if (tp_message_count_parts (message) != 2)
     {
@@ -433,13 +450,14 @@ haze_im_channel_send (GObject *obj,
   /* The protocol learns the message's token right before sending it, and
    * gives it back as "message-read" once the peer has read it. */
   {
-    static guint serial = 0;
     PurpleAccount *account = purple_conversation_get_account (self->priv->conv);
     PurplePlugin *prpl = purple_find_prpl (purple_account_get_protocol_id (account));
-    gchar *token = haze_outgoing_token (g_get_real_time (), ++serial);
+    gchar *token = haze_protocol_new_token ();
 
     if (prpl != NULL)
       purple_signal_emit (prpl, "outgoing-token", account, token);
+    if (action.kind == HAZE_OUTGOING_REPLY)
+      haze_protocol_reply_to (account, action.target);
     purple_conv_im_send_with_flags (PURPLE_CONV_IM (self->priv->conv),
         reapostrophised, flags);
 
