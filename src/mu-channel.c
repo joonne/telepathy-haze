@@ -1005,8 +1005,8 @@ _make_delivery_report (HazeMUChannel *self, char *text_plain)
 
 void
 haze_mu_channel_receive (HazeMUChannel *self, const char *token,
-    const char *who, const char *xhtml_message, PurpleMessageFlags flags,
-    time_t mtime)
+    const HazeReplyLink *reply, const char *who, const char *xhtml_message,
+    PurpleMessageFlags flags, time_t mtime)
 {
     HazeMUChannelPrivate *priv = self->priv;
     TpBaseConnection *conn = (TpBaseConnection *) (priv->conn);
@@ -1045,6 +1045,7 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
             tp_base_connection_get_self_handle (conn), handle));
         tp_message_set_string (message, 0, "sender-nickname",
             _sender_nickname (self, who));
+        haze_message_set_reply (message, reply);
         haze_message_add_attachments (message, attachments);
         tp_message_mixin_take_received ((GObject *) self, message);
         break;

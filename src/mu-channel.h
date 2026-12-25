@@ -27,6 +27,8 @@
 
 #include <libpurple/conversation.h>
 
+#include "message-reply.h"
+
 G_BEGIN_DECLS
 
 typedef struct _HazeMUChannel HazeMUChannel;
@@ -77,7 +79,7 @@ PurpleConversation *haze_mu_channel_get_conversation (HazeMUChannel *self);
 void haze_mu_channel_title_changed (HazeMUChannel *self);
 
 void haze_mu_channel_receive (HazeMUChannel *self, const char *token,
-    const char *who, const char *xhtml_message, PurpleMessageFlags flags,
+    const HazeReplyLink *reply, const char *who, const char *xhtml_message, PurpleMessageFlags flags,
     time_t mtime);
 void haze_mu_channel_receive_edit (HazeMUChannel *self, const char *sender,
     const char *token, const char *text);

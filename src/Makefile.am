@@ -76,6 +76,8 @@ libhaze_pure_la_SOURCES = media-note.c \
                           message-attachments.h \
                           message-reaction.c \
                           message-reaction.h \
+                          message-reply.c \
+                          message-reply.h \
                           outgoing-action.c \
                           outgoing-action.h \
                           message-body.c \

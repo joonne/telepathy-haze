@@ -410,6 +410,40 @@ message_token_cb (PurpleAccount *account,
     self->message_token = haze_message_token_parse (token);
 }
 
+/* The sender is named as its contact is, or the reply is not linked. */
+static void
+message_reply_to_cb (PurpleAccount *account,
+                     const char *token,
+                     const char *sender,
+                     const char *text,
+                     HazeConnection *self)
+{
+    TpHandleRepoIface *contact_handles;
+    TpHandle handle;
+
+    if (account != self->account)
+        return;
+
+    haze_reply_link_free (self->reply_to);
+    self->reply_to = haze_reply_link_new (token, sender, text);
+    if (self->reply_to == NULL || self->reply_to->sender == NULL)
+        return;
+
+    contact_handles = tp_base_connection_get_handles (
+        (TpBaseConnection *) self, TP_HANDLE_TYPE_CONTACT);
+    handle = tp_handle_ensure (contact_handles, self->reply_to->sender,
+        NULL, NULL);
+    if (handle == 0)
+      {
+        haze_reply_link_free (self->reply_to);
+        self->reply_to = NULL;
+        return;
+      }
+    g_free (self->reply_to->sender);
+    self->reply_to->sender = g_strdup (tp_handle_inspect (contact_handles,
+        handle));
+}
+
 /**
  * haze_connection_create_account:
  *
@@ -460,10 +494,13 @@ haze_connection_create_account (HazeConnection *self,
 
     self->account->ui_data = self;
 
-    /* Only prpls that register "message-token" (our tdlib-purple) emit it;
+    /* Only prpls that register "message-token" and "message-reply-to" (our
+     * tdlib-purple) emit them;
      * for others this connects nothing. */
     purple_signal_connect (purple_find_prpl (priv->prpl_id), "message-token",
         self, PURPLE_CALLBACK (message_token_cb), self);
+    purple_signal_connect (purple_find_prpl (priv->prpl_id), "message-reply-to",
+        self, PURPLE_CALLBACK (message_reply_to_cb), self);
 
     for (l = prpl_info->protocol_options; l != NULL; l = l->next)
       set_option (self->account, l->data, params);
@@ -869,6 +906,7 @@ haze_connection_finalize (GObject *object)
 
     purple_signals_disconnect_by_handle (self);
     g_free (self->message_token);
+    haze_reply_link_free (self->reply_to);
 
     if (self->account != NULL)
       release_account (self->account);

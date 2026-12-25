@@ -432,7 +432,8 @@ haze_im_write_im (PurpleConversation *conv,
         ui_data->contact_handle, NULL, NULL);
 
     haze_im_channel_receive (chan,
-        ACCOUNT_GET_HAZE_CONNECTION (account)->message_token, xhtml_message,
+        ACCOUNT_GET_HAZE_CONNECTION (account)->message_token,
+        ACCOUNT_GET_HAZE_CONNECTION (account)->reply_to, xhtml_message,
         flags, mtime);
 }
 

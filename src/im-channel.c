@@ -917,6 +917,7 @@ _make_delivery_report (HazeIMChannel *self,
 void
 haze_im_channel_receive (HazeIMChannel *self,
                          const char *token,
+                         const HazeReplyLink *reply,
                          const char *xhtml_message,
                          PurpleMessageFlags flags,
                          time_t mtime)
@@ -955,6 +956,7 @@ haze_im_channel_receive (HazeIMChannel *self,
         TpMessage *message = _make_message (self, route, sender, token,
             text_plain, flags, mtime);
 
+        haze_message_set_reply (message, reply);
         haze_message_add_attachments (message, attachments);
         tp_message_mixin_take_received ((GObject *) self, message);
         break;

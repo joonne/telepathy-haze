@@ -420,6 +420,7 @@ haze_mu_write_chat (PurpleConversation *conv, const char *who,
 
     haze_mu_channel_receive (haze_mu_get_chanel(conv),
                              ACCOUNT_GET_HAZE_CONNECTION (account)->message_token,
+                             ACCOUNT_GET_HAZE_CONNECTION (account)->reply_to,
                              who, xhtml_message, flags, mtime);
 }
 

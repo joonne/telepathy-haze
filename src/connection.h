@@ -34,6 +34,7 @@
 #include "im-channel-factory.h"
 #include "mu-channel-manager.h"
 #include "media-manager.h"
+#include "message-reply.h"
 
 G_BEGIN_DECLS
 
@@ -72,6 +73,10 @@ struct _HazeConnection {
     /* Token of the message the prpl is writing right now, set by its
      * "message-token" signal; NULL outside such a write. */
     gchar *message_token;
+
+    /* What the message the prpl is writing right now replies to, set by its
+     * "message-reply-to" signal; NULL outside such a write. */
+    HazeReplyLink *reply_to;
 
     /* Whether received media are also saved where the phone's own apps
      * look (the save-to-gallery parameter, on by default). */
