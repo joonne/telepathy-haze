@@ -36,6 +36,7 @@ haze_protocol_acts_on (const HazeOutgoingAction *action)
 {
   return action->kind == HAZE_OUTGOING_REACTION
       || action->kind == HAZE_OUTGOING_EDIT
+      || action->kind == HAZE_OUTGOING_DELETE
       || action->kind == HAZE_OUTGOING_INVALID;
 }
 
@@ -58,6 +59,9 @@ haze_protocol_act (PurpleAccount *account, const HazeOutgoingAction *action,
   else if (prpl != NULL && action->kind == HAZE_OUTGOING_EDIT && text != NULL)
     done = GPOINTER_TO_INT (purple_signal_emit_return_1 (prpl, "edit-message",
         account, action->target, text));
+  else if (prpl != NULL && action->kind == HAZE_OUTGOING_DELETE)
+    done = GPOINTER_TO_INT (purple_signal_emit_return_1 (prpl, "delete-message",
+        account, action->target));
   if (!done)
     {
       g_set_error (error, TP_ERROR, TP_ERROR_NOT_IMPLEMENTED,

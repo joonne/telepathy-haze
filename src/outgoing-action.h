@@ -18,6 +18,7 @@ typedef enum {
   HAZE_OUTGOING_REPLY,     /* text replying to the target */
   HAZE_OUTGOING_EDIT,      /* text superseding our message, the target */
   HAZE_OUTGOING_REACTION,  /* our reaction to the target, no text */
+  HAZE_OUTGOING_DELETE,    /* our message, the target, deleted for everyone */
   HAZE_OUTGOING_INVALID,   /* a reaction without its emoji */
 } HazeOutgoingKind;
 
@@ -31,8 +32,9 @@ typedef struct {
 } HazeOutgoingAction;
 
 /* What the message asks for: Telepathy's supersedes for an edit, our
- * extension keys for a reply (x-reply-to) and a reaction (x-reaction-to,
- * x-reaction, x-reaction-removed), as Messages sends them. */
+ * extension keys for a reply (x-reply-to), a reaction (x-reaction-to,
+ * x-reaction, x-reaction-removed) and a delete for everyone (x-delete), as
+ * Messages sends them. */
 HazeOutgoingAction haze_outgoing_action (TpMessage *message);
 
 G_END_DECLS

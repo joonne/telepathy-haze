@@ -22,7 +22,9 @@ haze_outgoing_action (TpMessage *message)
 {
   HazeOutgoingAction action = { HAZE_OUTGOING_TEXT, NULL, NULL, FALSE };
 
-  if ((action.target = header_string (message, "x-reaction-to")) != NULL)
+  if ((action.target = header_string (message, "x-delete")) != NULL)
+    action.kind = HAZE_OUTGOING_DELETE;
+  else if ((action.target = header_string (message, "x-reaction-to")) != NULL)
     {
       action.emoji = header_string (message, "x-reaction");
       action.remove = tp_asv_get_boolean (tp_message_peek (message, 0),

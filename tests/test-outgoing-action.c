@@ -71,6 +71,18 @@ test_reaction_names_its_message_and_emoji (void)
   g_object_unref (message);
 }
 
+/* Our message deleted for everyone, named by its token, with no text. */
+static void
+test_delete_names_our_message (void)
+{
+  TpMessage *message = sent ("x-delete", "5:2001", NULL);
+  HazeOutgoingAction action = haze_outgoing_action (message);
+
+  g_assert_cmpint (action.kind, ==, HAZE_OUTGOING_DELETE);
+  g_assert_cmpstr (action.target, ==, "5:2001");
+  g_object_unref (message);
+}
+
 /* A reaction without its emoji is nothing to send. */
 static void
 test_reaction_without_emoji_is_refused (void)
@@ -89,6 +101,7 @@ main (int argc, char **argv)
   g_test_add_func ("/outgoing-action/reply", test_reply_names_its_message);
   g_test_add_func ("/outgoing-action/edit", test_edit_supersedes_its_message);
   g_test_add_func ("/outgoing-action/reaction", test_reaction_names_its_message_and_emoji);
+  g_test_add_func ("/outgoing-action/delete", test_delete_names_our_message);
   g_test_add_func ("/outgoing-action/reaction-without-emoji",
       test_reaction_without_emoji_is_refused);
   return g_test_run ();

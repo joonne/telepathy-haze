@@ -20,12 +20,13 @@ G_BEGIN_DECLS
 gchar *haze_protocol_new_token (void);
 
 /* Whether the message is an action the protocol does in place of sending
- * text: a reaction, or an edit. */
+ * text: a reaction, an edit, or a delete for everyone. */
 gboolean haze_protocol_acts_on (const HazeOutgoingAction *action);
 
-/* Asks the protocol for the reaction or the edit (with its new text), by its
- * signals "send-reaction" and "edit-message"; FALSE with the error when it
- * takes no such action. The token names what was sent. */
+/* Asks the protocol for the reaction, the edit (with its new text) or the
+ * delete for everyone, by its signals "send-reaction", "edit-message" and
+ * "delete-message"; FALSE with the error when it takes no such action (the
+ * history then keeps the message). The token names what was sent. */
 gboolean haze_protocol_act (PurpleAccount *account,
     const HazeOutgoingAction *action, const gchar *text, gchar **token,
     GError **error);
