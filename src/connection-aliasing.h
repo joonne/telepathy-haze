@@ -29,4 +29,8 @@ void haze_connection_aliasing_iface_init (gpointer g_iface,
 void haze_connection_aliasing_class_init (GObjectClass *object_class);
 void haze_connection_aliasing_init (GObject *object);
 
+/* The handle qdata holding the name a chat member who is not a buddy goes
+ * by in their chats, their alias. */
+GQuark haze_member_nickname_quark (void);
+
 #endif

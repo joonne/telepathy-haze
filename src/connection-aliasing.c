@@ -60,6 +60,12 @@ haze_connection_get_alias_flags (TpSvcConnectionInterfaceAliasing *self,
             context, flags);
 }
 
+GQuark
+haze_member_nickname_quark (void)
+{
+    return g_quark_from_static_string ("haze-member-nickname");
+}
+
 static const gchar *
 get_alias (HazeConnection *self,
            TpHandle handle)
@@ -90,8 +96,11 @@ get_alias (HazeConnection *self,
         }
         else
         {
+            const gchar *nickname = tp_handle_get_qdata (contact_handles,
+                handle, haze_member_nickname_quark ());
+
             DEBUG ("%s not on blist", bname);
-            alias = bname;
+            alias = nickname != NULL ? nickname : bname;
         }
     }
     DEBUG ("%s has alias \"%s\"", bname, alias);

@@ -92,6 +92,8 @@ libhaze_pure_la_SOURCES = media-note.c \
                           privacy.h \
                           room-title.c \
                           room-title.h \
+                          room-member.c \
+                          room-member.h \
                           room-join.c \
                           room-join.h \
                           share-request.c \

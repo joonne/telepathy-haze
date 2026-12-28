@@ -40,6 +40,8 @@
 #include "protocol-actions.h"
 #include "room-join.h"
 #include "room-title.h"
+#include "room-member.h"
+#include "connection-aliasing.h"
 
 
 /* properties */
@@ -926,6 +928,42 @@ haze_mu_channel_get_conversation (HazeMUChannel *self)
     return self->priv->conv;
 }
 
+/* The member libpurple names `who` in this chat: the prpl's real name for
+ * them, if it has one. A member named so keeps `who` as their alias. */
+static TpHandle
+_member_handle (HazeMUChannel *self, const char *who)
+{
+    HazeMUChannelPrivate *priv = self->priv;
+    TpHandleRepoIface *contact_handles = tp_base_connection_get_handles (
+        (TpBaseConnection *) priv->conn, TP_HANDLE_TYPE_CONTACT);
+    PurpleConnection *gc = purple_account_get_connection (priv->conn->account);
+    PurplePluginProtocolInfo *prpl_info =
+        gc != NULL ? PURPLE_PLUGIN_PROTOCOL_INFO (gc->prpl) : NULL;
+    /* The prpl names the members while joining, before the channel holds
+     * the conversation it joins */
+    PurpleConversation *conv = priv->conv != NULL ? priv->conv
+        : purple_find_conversation_with_account (PURPLE_CONV_TYPE_CHAT,
+            tp_handle_inspect (contact_handles, priv->handle),
+            priv->conn->account);
+    gchar *real_name = NULL;
+    const gchar *id;
+    TpHandle handle;
+
+    if (conv != NULL && prpl_info != NULL
+        && prpl_info->get_cb_real_name != NULL)
+        real_name = prpl_info->get_cb_real_name (gc,
+            purple_conv_chat_get_id (PURPLE_CONV_CHAT (conv)), who);
+
+    id = haze_room_member_id (who, real_name);
+    handle = tp_handle_ensure (contact_handles, id, NULL, NULL);
+    if (handle != 0 && id != who)
+        tp_handle_set_qdata (contact_handles, handle,
+            haze_member_nickname_quark (), g_strdup (who), g_free);
+
+    g_free (real_name);
+    return handle;
+}
+
 /* The name a member wrote under, as libpurple knows it */
 static const gchar *
 _sender_nickname (HazeMUChannel *self, const char *who)
@@ -1014,9 +1052,7 @@ haze_mu_channel_receive (HazeMUChannel *self, const char *token,
     GPtrArray *attachments = haze_attachments_new ();
     HazeMediaSink media = haze_received_media (attachments,
         priv->conn->save_to_gallery);
-    TpHandleRepoIface *contact_handles =
-        tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
-    TpHandle handle = tp_handle_ensure (contact_handles, who, NULL, NULL);
+    TpHandle handle = _member_handle (self, who);
     HazeMessageRoute route = haze_message_route (flags);
 
     /* As in HazeIMChannel: media is saved, goes with the message and leaves
@@ -1076,15 +1112,12 @@ haze_mu_channel_add_users (HazeMUChannel *self, GList *cbuddies,
     gboolean new_arrivals)
 {
     HazeMUChannelPrivate *priv = self->priv;
-    TpHandleRepoIface *contact_handles = tp_base_connection_get_handles (
-        (TpBaseConnection *) priv->conn, TP_HANDLE_TYPE_CONTACT);
     TpIntset *add_set = tp_intset_new();
 
     for (; cbuddies; cbuddies = cbuddies->next)
     {
         PurpleConvChatBuddy *buddy = cbuddies->data;
-        TpHandle handle = tp_handle_ensure (
-            contact_handles, buddy->name, NULL, NULL);
+        TpHandle handle = _member_handle (self, buddy->name);
 
         if (handle)
             tp_intset_add(add_set, handle);
@@ -1100,14 +1133,12 @@ void
 haze_mu_channel_remove_users(HazeMUChannel *self, GList *users)
 {
     HazeMUChannelPrivate *priv = self->priv;
-    TpHandleRepoIface *contact_handles = tp_base_connection_get_handles (
-        (TpBaseConnection *) priv->conn, TP_HANDLE_TYPE_CONTACT);
     TpIntset *remove_set = tp_intset_new();
 
     for (; users; users = users->next)
     {
         const char *user = users->data;
-        TpHandle handle = tp_handle_ensure (contact_handles, user, NULL, NULL);
+        TpHandle handle = _member_handle (self, user);
 
         if (handle)
             tp_intset_add(remove_set, handle);
@@ -1146,10 +1177,8 @@ haze_mu_channel_receive_edit (HazeMUChannel *self, const char *sender,
     const char *token, const char *text)
 {
     TpBaseConnection *conn = (TpBaseConnection *) self->priv->conn;
-    TpHandleRepoIface *contact_handles =
-        tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
     TpHandle handle = (sender != NULL && sender[0] != '\0')
-        ? tp_handle_ensure (contact_handles, sender, NULL, NULL) : 0;
+        ? _member_handle (self, sender) : 0;
     TpMessage *message = tp_cm_message_new (conn, 2);
 
     tp_cm_message_set_sender (message,
@@ -1173,11 +1202,9 @@ haze_mu_channel_receive_reaction (HazeMUChannel *self, const char *reactor,
     const char *line, const char *token, const char *emoji)
 {
     TpBaseConnection *conn = (TpBaseConnection *) self->priv->conn;
-    TpHandleRepoIface *contact_handles =
-        tp_base_connection_get_handles (conn, TP_HANDLE_TYPE_CONTACT);
     gboolean ours = (reactor == NULL || reactor[0] == '\0');
     TpHandle handle = ours ? tp_base_connection_get_self_handle (conn)
-        : tp_handle_ensure (contact_handles, reactor, NULL, NULL);
+        : _member_handle (self, reactor);
     TpMessage *message;
 
     if (handle == 0)
