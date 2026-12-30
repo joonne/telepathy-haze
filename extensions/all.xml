@@ -23,10 +23,15 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA</p>
 </tp:license>
 
 <tp:generic-types>
-  <tp:external-type name="Unix_Timestamp64" type="t"
+  <tp:external-type name="Unix_Timestamp64" type="x"
+    from="Telepathy specification"/>
+  <tp:external-type name="Contact_Handle" type="u"
+    from="Telepathy specification"/>
+  <tp:external-type name="Avatar" type="(ays)"
     from="Telepathy specification"/>
 </tp:generic-types>
 
 <xi:include href="Connection_Interface_Mail_Notification.xml"/>
+<xi:include href="Channel_Interface_Picture.xml"/>
 
 </tp:spec>

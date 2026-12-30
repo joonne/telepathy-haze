@@ -78,6 +78,7 @@ PurpleConversation *haze_mu_channel_get_conversation (HazeMUChannel *self);
 
 void haze_mu_channel_title_changed (HazeMUChannel *self);
 void haze_mu_channel_description_changed (HazeMUChannel *self);
+void haze_mu_channel_picture_changed (HazeMUChannel *self);
 
 void haze_mu_channel_receive (HazeMUChannel *self, const char *token,
     const HazeReplyLink *reply, const char *who, const char *xhtml_message, PurpleMessageFlags flags,
