@@ -1,0 +1,92 @@
+<?xml version="1.0" ?>
+<node name="/Channel_Interface_Member_Roles"
+  xmlns:tp="http://telepathy.freedesktop.org/wiki/DbusSpec#extensions-v0">
+
+  <tp:copyright>Copyright © 2026 Jonne Pihlanen</tp:copyright>
+  <tp:license xmlns="http://www.w3.org/1999/xhtml">
+    <p>This library is free software; you can redistribute it and/or
+      modify it under the terms of the GNU Lesser General Public
+      License as published by the Free Software Foundation; either
+      version 2.1 of the License, or (at your option) any later version.</p>
+
+    <p>This library is distributed in the hope that it will be useful,
+      but WITHOUT ANY WARRANTY; without even the implied warranty of
+      MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+      Lesser General Public License for more details.</p>
+
+    <p>You should have received a copy of the GNU Lesser General Public
+      License along with this library; if not, write to the Free Software
+      Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
+      02110-1301, USA.</p>
+  </tp:license>
+
+  <interface name="org.freedesktop.Telepathy.Channel.Interface.MemberRoles1"
+             tp:causes-havoc="draft">
+    <tp:requires interface="org.freedesktop.Telepathy.Channel"/>
+    <tp:requires interface="org.freedesktop.Telepathy.Channel.Interface.Group"/>
+    <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal"
+                value="true"/>
+
+    <tp:docstring xmlns="http://www.w3.org/1999/xhtml">
+      <p>An interface for channels whose members can have a role in the
+        channel, such as the owner or the administrators of a chat room,
+        and a title the room gives them, such as a custom title in a
+        Telegram group or a member label in a Signal group.</p>
+
+      <p>Both are the network's to set; this interface only reports
+        them. A member who is not in <tp:member-ref>Roles</tp:member-ref>
+        is an ordinary member, and one who is not in
+        <tp:member-ref>Titles</tp:member-ref> has no title.</p>
+    </tp:docstring>
+
+    <tp:enum name="Member_Role" type="u">
+      <tp:docstring>A member's role in the channel.</tp:docstring>
+
+      <tp:enumvalue suffix="Member" value="0">
+        <tp:docstring>An ordinary member.</tp:docstring>
+      </tp:enumvalue>
+      <tp:enumvalue suffix="Administrator" value="1">
+        <tp:docstring>A member who administers the channel, such as an
+          IRC channel operator or a group's admin.</tp:docstring>
+      </tp:enumvalue>
+      <tp:enumvalue suffix="Owner" value="2">
+        <tp:docstring>The member who owns the channel, such as an IRC
+          channel's founder or a group's creator.</tp:docstring>
+      </tp:enumvalue>
+    </tp:enum>
+
+    <tp:mapping name="Member_Role_Map">
+      <tp:docstring>Members' roles.</tp:docstring>
+      <tp:member type="u" tp:type="Contact_Handle" name="Member">
+        <tp:docstring>A member of the channel.</tp:docstring>
+      </tp:member>
+      <tp:member type="u" tp:type="Member_Role" name="Role">
+        <tp:docstring>Their role.</tp:docstring>
+      </tp:member>
+    </tp:mapping>
+
+    <tp:mapping name="Member_Title_Map">
+      <tp:docstring>Members' titles.</tp:docstring>
+      <tp:member type="u" tp:type="Contact_Handle" name="Member">
+        <tp:docstring>A member of the channel.</tp:docstring>
+      </tp:member>
+      <tp:member type="s" name="Title">
+        <tp:docstring>Their title, as the network shows it, for example
+          with its emoji first.</tp:docstring>
+      </tp:member>
+    </tp:mapping>
+
+    <property name="Roles" tp:name-for-bindings="Roles"
+              type="a{uu}" tp:type="Member_Role_Map" access="read">
+      <tp:docstring>The members' roles, leaving out ordinary members.
+        Changes are announced through PropertiesChanged.</tp:docstring>
+    </property>
+
+    <property name="Titles" tp:name-for-bindings="Titles"
+              type="a{us}" tp:type="Member_Title_Map" access="read">
+      <tp:docstring>The members' titles, leaving out those who have none.
+        Changes are announced through PropertiesChanged.</tp:docstring>
+    </property>
+  </interface>
+</node>
+<!-- vim:set sw=2 sts=2 et ft=xml: -->

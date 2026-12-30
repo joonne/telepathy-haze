@@ -446,6 +446,14 @@ haze_mu_chat_add_users(PurpleConversation *conv, GList *cbuddies,
     haze_mu_channel_add_users (haze_mu_get_chanel(conv), cbuddies, new_arrivals);
 }
 
+/* libpurple updates a member when the prpl changes their flags or
+ * attributes: their role or title. */
+static void
+haze_mu_chat_update_user (PurpleConversation *conv, const char *user)
+{
+    haze_mu_channel_member_roles_changed (haze_mu_get_chanel (conv));
+}
+
 static void
 haze_mu_chat_remove_users(PurpleConversation *conv, GList *users)
 {
@@ -489,6 +497,7 @@ haze_mu_create_conversation (PurpleConversation *conv)
     ui_ops->write_chat = haze_mu_write_chat;
     ui_ops->chat_add_users = haze_mu_chat_add_users;
     ui_ops->chat_remove_users = haze_mu_chat_remove_users;
+    ui_ops->chat_update_user = haze_mu_chat_update_user;
 
     if (prpl_info->send_typing != NULL)
         ui_ops->has_focus = haze_mu_chat_has_focus;

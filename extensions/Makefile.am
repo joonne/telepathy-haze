@@ -3,7 +3,8 @@ tools_dir = $(top_srcdir)/tools
 EXTRA_DIST = \
 	all.xml \
 	Connection_Interface_Mail_Notification.xml \
-	Channel_Interface_Picture.xml
+	Channel_Interface_Picture.xml \
+	Channel_Interface_Member_Roles.xml
 
 noinst_LTLIBRARIES = libhaze-extensions.la
 

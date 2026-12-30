@@ -43,6 +43,7 @@
 #include "room-join.h"
 #include "room-description.h"
 #include "room-picture.h"
+#include "member-role.h"
 #include "extensions/extensions.h"
 #include "room-title.h"
 #include "room-member.h"
@@ -85,6 +86,7 @@ static void channel_iface_init (gpointer, gpointer);
 static void destroyable_iface_init (gpointer g_iface, gpointer iface_data);
 static void chat_state_iface_init (gpointer g_iface, gpointer iface_data);
 static void picture_iface_init (gpointer g_iface, gpointer iface_data);
+static TpHandle _member_handle (HazeMUChannel *self, const char *who);
 
 G_DEFINE_TYPE_WITH_CODE(HazeMUChannel, haze_mu_channel, G_TYPE_OBJECT,
     G_IMPLEMENT_INTERFACE (TP_TYPE_SVC_CHANNEL, channel_iface_init);
@@ -103,6 +105,7 @@ G_DEFINE_TYPE_WITH_CODE(HazeMUChannel, haze_mu_channel, G_TYPE_OBJECT,
         chat_state_iface_init);
     G_IMPLEMENT_INTERFACE (HAZE_TYPE_SVC_CHANNEL_INTERFACE_PICTURE,
         picture_iface_init);
+    G_IMPLEMENT_INTERFACE (HAZE_TYPE_SVC_CHANNEL_INTERFACE_MEMBER_ROLES, NULL);
     G_IMPLEMENT_INTERFACE (TP_TYPE_SVC_DBUS_PROPERTIES,
         tp_dbus_properties_mixin_iface_init);
     G_IMPLEMENT_INTERFACE (TP_TYPE_EXPORTABLE_CHANNEL, NULL))
@@ -184,6 +187,7 @@ _haze_mu_channel_interfaces (HazeMUChannel *chan)
       TP_IFACE_CHANNEL_INTERFACE_ROOM,
       TP_IFACE_CHANNEL_INTERFACE_ROOM_CONFIG,
       HAZE_IFACE_CHANNEL_INTERFACE_PICTURE,
+      HAZE_IFACE_CHANNEL_INTERFACE_MEMBER_ROLES,
       NULL
   };
 
@@ -735,6 +739,44 @@ _room_picture (HazeMUChannel *self)
     return picture;
 }
 
+/* MemberRoles1: the roles the chat buddies' flags give them, and the titles
+ * prpls give them as their "title" attribute. */
+static void
+member_roles_props_getter (GObject *object,
+                           GQuark iface,
+                           GQuark name,
+                           GValue *value,
+                           gpointer getter_data)
+{
+    HazeMUChannel *self = HAZE_MU_CHANNEL (object);
+    gboolean roles = !tp_strdiff (g_quark_to_string (name), "Roles");
+    GHashTable *map = roles
+        ? g_hash_table_new (NULL, NULL)
+        : g_hash_table_new_full (NULL, NULL, NULL, g_free);
+    GList *users = self->priv->conv == NULL ? NULL
+        : purple_conv_chat_get_users (PURPLE_CONV_CHAT (self->priv->conv));
+
+    for (; users != NULL; users = users->next)
+    {
+        PurpleConvChatBuddy *buddy = users->data;
+        TpHandle handle = _member_handle (self, buddy->name);
+        guint role = haze_member_role (buddy->flags);
+        const gchar *title = purple_conv_chat_cb_get_attribute (buddy,
+            "title");
+
+        if (handle == 0)
+            continue;
+        if (roles && role != 0)
+            g_hash_table_insert (map, GUINT_TO_POINTER (handle),
+                GUINT_TO_POINTER (role));
+        else if (!roles && !tp_str_empty (title))
+            g_hash_table_insert (map, GUINT_TO_POINTER (handle),
+                g_strdup (title));
+    }
+
+    g_value_take_boxed (value, map);
+}
+
 /* Picture1 is read-only: who changed a chat's picture, and when, is the
  * prpl's to know, and setting one is the protocol's. */
 static void
@@ -883,6 +925,11 @@ haze_mu_channel_class_init (HazeMUChannelClass *klass)
         { "MaximumBytes", NULL, NULL },
         { NULL }
     };
+    static TpDBusPropertiesMixinPropImpl member_roles_props[] = {
+        { "Roles", NULL, NULL },
+        { "Titles", NULL, NULL },
+        { NULL }
+    };
     static TpDBusPropertiesMixinIfaceImpl prop_interfaces[] = {
         { TP_IFACE_CHANNEL,
           tp_dbus_properties_mixin_getter_gobject_properties,
@@ -903,6 +950,11 @@ haze_mu_channel_class_init (HazeMUChannelClass *klass)
           picture_props_getter,
           NULL,
           picture_props,
+        },
+        { HAZE_IFACE_CHANNEL_INTERFACE_MEMBER_ROLES,
+          member_roles_props_getter,
+          NULL,
+          member_roles_props,
         },
         { NULL }
     };
@@ -1239,6 +1291,7 @@ haze_mu_channel_add_users (HazeMUChannel *self, GList *cbuddies,
 
     tp_group_mixin_change_members(G_OBJECT(self), NULL, add_set, NULL, NULL,
         NULL, priv->handle, TP_CHANNEL_GROUP_CHANGE_REASON_NONE);
+    haze_mu_channel_member_roles_changed (self);
 
     tp_intset_destroy(add_set);
 }
@@ -1260,6 +1313,7 @@ haze_mu_channel_remove_users(HazeMUChannel *self, GList *users)
 
     tp_group_mixin_change_members(G_OBJECT(self), NULL, NULL, remove_set, NULL,
         NULL, priv->handle, TP_CHANNEL_GROUP_CHANGE_REASON_NONE);
+    haze_mu_channel_member_roles_changed (self);
 
     tp_intset_destroy(remove_set);
 }
@@ -1282,6 +1336,15 @@ haze_mu_channel_title_changed (HazeMUChannel *self)
 
     tp_dbus_properties_mixin_emit_properties_changed (G_OBJECT (self),
         TP_IFACE_CHANNEL_INTERFACE_ROOM_CONFIG, changed);
+}
+
+void
+haze_mu_channel_member_roles_changed (HazeMUChannel *self)
+{
+    static const gchar * const changed[] = { "Roles", "Titles", NULL };
+
+    tp_dbus_properties_mixin_emit_properties_changed (G_OBJECT (self),
+        HAZE_IFACE_CHANNEL_INTERFACE_MEMBER_ROLES, changed);
 }
 
 void
