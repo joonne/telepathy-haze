@@ -265,7 +265,7 @@ conversation_updated_cb (PurpleConversation *conv, PurpleConvUpdateType type,
 
     ui_data = PURPLE_CONV_GET_HAZE_UI_DATA (conv);
 
-    if (type == PURPLE_CONV_UPDATE_TITLE)
+    if (type == PURPLE_CONV_UPDATE_TITLE || type == PURPLE_CONV_UPDATE_TOPIC)
     {
         /* purple_conversation_new sets the title before Haze sees the
          * conversation; only tell open channels, a title alone opens none */
@@ -273,8 +273,12 @@ conversation_updated_cb (PurpleConversation *conv, PurpleConvUpdateType type,
             return;
         chan = g_hash_table_lookup (muc_manager->priv->channels,
             GINT_TO_POINTER (ui_data->contact_handle));
-        if (chan != NULL)
+        if (chan == NULL)
+            return;
+        if (type == PURPLE_CONV_UPDATE_TITLE)
             haze_mu_channel_title_changed (chan);
+        else
+            haze_mu_channel_description_changed (chan);
         return;
     }
 

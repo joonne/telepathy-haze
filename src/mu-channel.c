@@ -39,6 +39,7 @@
 #include "privacy.h"
 #include "protocol-actions.h"
 #include "room-join.h"
+#include "room-description.h"
 #include "room-title.h"
 #include "room-member.h"
 #include "connection-aliasing.h"
@@ -695,8 +696,9 @@ const gchar *message, GError **error)
     return TRUE;
 }
 
-/* Room2 and RoomConfig1 are read-only: a prpl chat only has a name and a
- * title, which clients such as commhistoryd show as the conversation name. */
+/* Room2 and RoomConfig1 are read-only: a prpl chat only has a name, a title,
+ * which clients such as commhistoryd show as the conversation name, and a
+ * topic, given as the room's description. */
 static void
 room_props_getter (GObject *object,
                    GQuark iface,
@@ -725,6 +727,12 @@ room_props_getter (GObject *object,
             purple_conversation_get_title (priv->conv) : NULL;
 
         g_value_take_string (value, haze_room_title (title, room_name));
+    }
+    else if (!tp_strdiff (prop, "Description"))
+    {
+        const gchar *topic = priv->conv != NULL ?
+            purple_conv_chat_get_topic (PURPLE_CONV_CHAT (priv->conv)) : NULL;
+        g_value_take_string (value, haze_room_description (topic));
     }
     else if (!tp_strdiff (prop, "ConfigurationRetrieved"))
     {
@@ -769,6 +777,7 @@ haze_mu_channel_class_init (HazeMUChannelClass *klass)
     };
     static TpDBusPropertiesMixinPropImpl room_config_props[] = {
         { "Title", NULL, NULL },
+        { "Description", NULL, NULL },
         { "ConfigurationRetrieved", NULL, NULL },
         { "CanUpdateConfiguration", NULL, NULL },
         { "MutableProperties", NULL, NULL },
@@ -1165,6 +1174,15 @@ void
 haze_mu_channel_title_changed (HazeMUChannel *self)
 {
     static const gchar * const changed[] = { "Title", NULL };
+
+    tp_dbus_properties_mixin_emit_properties_changed (G_OBJECT (self),
+        TP_IFACE_CHANNEL_INTERFACE_ROOM_CONFIG, changed);
+}
+
+void
+haze_mu_channel_description_changed (HazeMUChannel *self)
+{
+    static const gchar * const changed[] = { "Description", NULL };
 
     tp_dbus_properties_mixin_emit_properties_changed (G_OBJECT (self),
         TP_IFACE_CHANNEL_INTERFACE_ROOM_CONFIG, changed);
