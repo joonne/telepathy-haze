@@ -71,7 +71,7 @@ haze_message_route_sender (HazeMessageRoute route,
 }
 
 gboolean
-haze_message_route_is_silent (HazeMessageRoute route)
+haze_message_route_is_notice (HazeMessageRoute route)
 {
   return route == HAZE_MESSAGE_ROUTE_NOTICE;
 }

@@ -83,9 +83,9 @@ test_error_notice_stays_delivery_error (void)
 }
 
 static void
-test_notice_is_silent (void)
+test_a_notice_route_is_a_notice (void)
 {
-  g_assert_true (haze_message_route_is_silent (HAZE_MESSAGE_ROUTE_NOTICE));
+  g_assert_true (haze_message_route_is_notice (HAZE_MESSAGE_ROUTE_NOTICE));
 }
 
 static void
@@ -119,9 +119,9 @@ test_notice_sender_is_contact (void)
 }
 
 static void
-test_received_is_not_silent (void)
+test_received_is_no_notice (void)
 {
-  g_assert_false (haze_message_route_is_silent (HAZE_MESSAGE_ROUTE_RECEIVED));
+  g_assert_false (haze_message_route_is_notice (HAZE_MESSAGE_ROUTE_RECEIVED));
 }
 
 static void
@@ -236,7 +236,7 @@ main (int argc, char **argv)
       test_error_notice_stays_delivery_error);
 
   g_test_add_func ("/message-route/silent/notice",
-      test_notice_is_silent);
+      test_a_notice_route_is_a_notice);
 
   g_test_add_func ("/message-route/sent-time/zero",
       test_zero_timestamp_has_no_sent_time);
@@ -251,7 +251,7 @@ main (int argc, char **argv)
       test_notice_sender_is_contact);
 
   g_test_add_func ("/message-route/silent/received",
-      test_received_is_not_silent);
+      test_received_is_no_notice);
 
   g_test_add_func ("/message-route/outgoing-token",
       test_outgoing_token_is_unique_per_send);

@@ -1153,7 +1153,10 @@ _make_message (HazeMUChannel *self, HazeMessageRoute route, const char *token,
     TpChannelTextMessageType type = TP_CHANNEL_TEXT_MESSAGE_TYPE_NORMAL;
     time_t now = time (NULL);
 
-    if (flags & PURPLE_MESSAGE_AUTO_RESP)
+    /* A prpl's notice, such as "Ada joined the group", is a Notice */
+    if (haze_message_route_is_notice (route))
+        type = TP_CHANNEL_TEXT_MESSAGE_TYPE_NOTICE;
+    else if (flags & PURPLE_MESSAGE_AUTO_RESP)
         type = TP_CHANNEL_TEXT_MESSAGE_TYPE_AUTO_REPLY;
     else if (purple_message_meify (text_plain, -1))
         type = TP_CHANNEL_TEXT_MESSAGE_TYPE_ACTION;
@@ -1162,10 +1165,6 @@ _make_message (HazeMUChannel *self, HazeMessageRoute route, const char *token,
 
     if (flags & PURPLE_MESSAGE_DELAYED)
         tp_message_set_boolean (message, 0, "scrollback", TRUE);
-
-    /* As in HazeIMChannel: notices are stored without a notification */
-    if (haze_message_route_is_silent (route))
-        tp_message_set_boolean (message, 0, "silent", TRUE);
 
     if (mtime)
         tp_message_set_int64 (message, 0, "message-sent", mtime);

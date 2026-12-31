@@ -37,7 +37,7 @@ const gchar *haze_sender_nickname (const gchar *who, const gchar *chat_alias,
  * "message-read"). now is in microseconds; free with g_free (). */
 gchar *haze_outgoing_token (gint64 now, guint serial);
 
-gboolean haze_message_route_is_silent (HazeMessageRoute route);
+gboolean haze_message_route_is_notice (HazeMessageRoute route);
 
 guint haze_message_route_sender (HazeMessageRoute route, guint self_handle,
     guint contact_handle);
