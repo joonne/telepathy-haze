@@ -8,9 +8,13 @@ endif
 
 CLEANFILES = haze-testing.log
 
-TESTS = test-media-note test-message-attachments test-message-reaction test-message-reply test-outgoing-action test-received-media test-message-body test-message-route test-message-token \
+check_PROGRAMS = test-media-note test-message-attachments test-message-reaction test-message-reply test-outgoing-action test-received-media test-message-body test-message-route test-message-token \
 	test-persistence test-privacy test-room-title test-room-description test-room-picture test-member-role test-room-member test-room-join test-share-request
-check_PROGRAMS = $(TESTS)
+TESTS = $(check_PROGRAMS) test-codegen-emits-changed.sh
+AM_TESTS_ENVIRONMENT = PYTHON='$(PYTHON)'; export PYTHON;
+TEST_EXTENSIONS = .sh
+SH_LOG_COMPILER = $(SHELL)
+EXTRA_DIST = test-codegen-emits-changed.sh emits-changed.xml
 
 test_media_note_SOURCES = test-media-note.c
 test_message_attachments_SOURCES = test-message-attachments.c

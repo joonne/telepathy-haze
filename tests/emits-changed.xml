@@ -1,0 +1,20 @@
+<?xml version="1.0" ?>
+<node name="/Emits_Changed"
+  xmlns:tp="http://telepathy.freedesktop.org/wiki/DbusSpec#extensions-v0">
+  <interface name="org.freedesktop.Telepathy.Check.EmitsChanged">
+    <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal"
+                value="true"/>
+    <property name="Announced" tp:name-for-bindings="Announced"
+              type="u" access="read"/>
+    <property name="Quiet" tp:name-for-bindings="Quiet"
+              type="u" access="read">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal"
+                  value="false"/>
+    </property>
+    <property name="Invalidated" tp:name-for-bindings="Invalidated"
+              type="u" access="read">
+      <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal"
+                  value="invalidates"/>
+    </property>
+  </interface>
+</node>
